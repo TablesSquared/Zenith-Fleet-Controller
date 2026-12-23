@@ -77,7 +77,9 @@ Units: m, rad, m/s, rad/s, s. Poses are in the robot's `map.frame`, x forward, y
 - Deadman: no accepted `cmd/vel` for `safety.deadman_s` (default 0.3) halts teleop. It does not depend on the lease.
 - `cmd/vel` is accepted only from the lease holder, with finite numbers and `seq` above the last accepted. Each `acquire` that changes holder resets `seq` and zeroes the target.
 - Teleop and navigation exclude each other: a non-zero `cmd/vel` cancels an active goal. While idle the agent sends no velocity, so it does not fight Nav2.
-- E-stop latches: cancel navigation, then `driver.halt()` repeats at 20 Hz until reset, and every goal and velocity is refused. The `ros2` driver can also hold a lock topic (`std_msgs/Bool`) for a `twist_mux`. It cannot stop a program that bypasses that mux; a physical stop is still needed.
+- While teleop is active and fresh, `driver.drive` is called at 20 Hz even when the target has not changed, so robots with their own command timeout keep moving.
+- The control thread does no Zenoh I/O that can block. Halt always runs before cancel.
+- E-stop latches: `driver.halt()` runs first and repeats at 20 Hz until reset, navigation is cancelled, and every goal and velocity is refused. The `ros2` driver can also hold a lock topic (`std_msgs/Bool`) for a `twist_mux`. It cannot stop a program that bypasses that mux; a physical stop is still needed.
 - Lost router link counts as operator lost.
 - An agent refuses to start when its `robot_id` is already alive.
 
