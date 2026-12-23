@@ -8,6 +8,7 @@ export interface Info {
   v: 1; id: string; name: string; kind: string; features: Feature[];
   limits: { vx: number; vy: number; wz: number }; modes: string[];
   map_frame: string | null; footprint_radius: number; cameras: CameraInfo[]; rpcs: string[]; color: string | null; geo: Geo | null;
+  images: { side: string | null; top: string | null };   // [cheesecake] content hash, bytes from query `image/side|top`
 }
 export interface RobotState {
   t: number; pose: Pose | null; vel: { vx: number; vy: number; wz: number };

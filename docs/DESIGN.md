@@ -47,11 +47,12 @@ Units: m, rad, m/s, rad/s, s. Poses are in the robot's `map.frame`, x forward, y
 | `map/meta` | put on change + queryable | MapMeta JSON | data / block |
 | `map/tile/<tx>/<ty>` | put on change + queryable | Tile binary | data_low / block |
 | `video/<camera>` | put | Frame binary | background / drop |
+| `image/side`, `image/top` | queryable | image bytes, encoding = MIME type | data / block |
 | `event` | put | `{"t","level":"info\|warn\|error","text"}` | data / block |
 | `cmd/vel` | subscribed by agent | Vel JSON | real_time / drop, express |
 | `rpc/<name>` | queryable | JSON in, `{"ok":bool,"error":str\|null,"data":any}` out | interactive_high |
 
-**Info** `{"v":1,"id","name","kind","features":["drive","nav","slam","video"],"limits":{"vx","vy","wz"},"modes":[str],"map_frame":str|null,"footprint_radius":m,"cameras":[{"id","name","codec","width","height","fps"}],"rpcs":[str],"color":str|null,"geo":{"lat","lng","heading"}|null}`
+**Info** `{"v":1,"id","name","kind","features":["drive","nav","slam","video"],"limits":{"vx","vy","wz"},"modes":[str],"map_frame":str|null,"footprint_radius":m,"cameras":[{"id","name","codec","width","height","fps"}],"rpcs":[str],"color":str|null,"geo":{"lat","lng","heading"}|null,"images":{"side":hash|null,"top":hash|null}}`
 
 **State** `{"t":unix_s,"pose":{"x","y","yaw"}|null,"vel":{"vx","vy","wz"},"battery":0..1|null,"mode":str|null,"estop":bool,"nav":"idle"|"active"|"succeeded"|"failed"|"canceled","operator":str|null,"operator_name":str|null,"stop_reason":"estop"|"deadman"|"lease"|"link"|null,"cmd_age":s|null,"extra":{}}`
 
@@ -131,7 +132,8 @@ Threading: Zenoh callbacks only store the newest value. One 50 Hz control thread
 One YAML per robot, unknown keys rejected with the nearest valid name. Each driver, module and camera class declares its own keys in `DEFAULTS`, so plugins are validated too.
 
 ```yaml
-robot: {id: duck1, name: Duck 1, kind: microduck, color: null, footprint_radius: 0.10, geo: null}   # geo: {lat, lng, heading}
+robot: {id: duck1, name: Duck 1, kind: microduck, color: null, footprint_radius: 0.10, geo: null,   # geo: {lat, lng, heading}
+        image: microduck, image_top: null}               # built-in name, or a path next to this file
 connect: ["tcp/192.168.1.10:7447"]
 limits: {vx: 0.15, vy: 0.10, wz: 0.8}
 safety: {deadman_s: 0.3, lease_s: 3.0, on_operator_lost: cancel}
@@ -147,7 +149,11 @@ zenoh: {}        # raw Zenoh config, e.g. TLS and user/password
 
 ## UI
 
-Dark, minimal, teal. VS Code-like shell:
+**Look.** Neutral graphite greys, nearly monochrome. Teal is a hint, used only for: the robot you pilot, the active tab, the one main action on screen, and live movement. If more than about 5 % of a resting screen is teal, it is too much. Amber = warning, red = stop. Hierarchy comes from spacing and text weight, not boxes and borders.
+**Buttons.** A control is on screen only if it is needed now. Always visible: tabs, STOP ALL, and Pilot or Release for the current robot. Everything else appears on hover, focus or selection, sits in one "more" menu, or is in the Ctrl+K palette. Touch devices get the menu, since they have no hover. No empty panels: unknown rows, empty logs and unavailable features are not drawn.
+**Robot images.** Each config can set `robot.image` (side view: tabs, table, inspector) and `robot.image_top` (seen from above, nose up: drawn on the map to scale and turned with the heading). A value is a built-in name or a PNG, WebP, JPEG or SVG file, at most 512 KB. The agent serves the bytes over Zenoh, so the station needs no copy; the UI caches them by hash and shows them only through `<img>` or canvas, never as inline markup. Without `image_top` the map draws a plain disc with a heading mark. Images are grey with a teal hint; offline robots lose the teal.
+
+Layout, a VS Code-like shell:
 
 ```
 [ Overview | * duck1 | * duck2 | ! tita | + ]            4 robots, 2 moving     [STOP ALL]
