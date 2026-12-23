@@ -13,19 +13,33 @@ The upstream name is a trademark, so this extension is called "World layers".
 3. **Nothing runs unseen.** Layers draw only in the geographic view. In the metric map or while driving, the UI unsubscribes and the service stops fetching.
 4. **Context only.** World data never reaches navigation, safety or any robot command.
 5. **Honest data.** Every item shows source and age. Stale items fade and then disappear. Positions calculated between reports are marked estimated.
-6. **Left out on purpose:** military aircraft and installation layers, classified satellites, licence-plate-reader locations, and tracking of people. Aircraft flagged military by the feed are dropped in the service.
+6. **One layer, one file.** Each layer is one Rust source implementing the `Layer` trait plus one entry in the UI layer table, so adding a feed touches nothing else.
+7. **Public data only.** Layers show what the public source publishes. Layers that need a key are listed as "needs key" and stay off until the key is in the environment. Keys never reach the browser or the logs.
 
-## Layers, version 1
+## Layers
 
-| Layer | Source (keyless, probed 2026-12-24) | Refresh | Terms shown in the UI |
-|---|---|---|---|
-| `aircraft` | api.adsb.lol `/v2/point/{lat}/{lng}/{nm}`, at most 250 nm around the view | 10 s | ODbL 1.0, adsb.lol contributors |
-| `satellites` | celestrak.org GP JSON, groups `stations`, `visual`, `gps-ops`; SGP4 in the service | elements 6 h on disk, positions 1 s | CelesTrak |
-| `cameras` | api.data.gov.sg traffic images (Singapore, LTA) | 60 s | Singapore Open Data Licence v1.0, with access date |
-| `quakes` | earthquake.usgs.gov 2.5+ past day GeoJSON | 5 min | USGS |
-| `radar` | api.rainviewer.com frame index; tiles go browser-direct | 10 min | RainViewer |
+The goal is the upstream feature set, delivered in waves. Exact endpoints, terms and quirks come from upstream `DATA_SOURCES.md` and the matching provider file.
 
-Vessels are later: the global feed needs a personal key.
+**Wave 1** (first five probed 2026-12-24, keyless)
+
+| Layer | Source | Refresh |
+|---|---|---|
+| `aircraft` | api.adsb.lol `/v2/point/{lat}/{lng}/{nm}`, at most 250 nm around the view | 10 s |
+| `satellites` | celestrak.org GP JSON (`stations`, `visual`, `gps-ops`, `starlink` as a separate switch); SGP4 in the service | elements 6 h on disk, positions 1 s |
+| `cameras` | public traffic and web cameras: Singapore LTA first, then the other keyless upstream packs | 60 s, or the source's own interval |
+| `quakes` | earthquake.usgs.gov 2.5+ past day | 5 min |
+| `radar` | api.rainviewer.com frame index; tiles go browser-direct | 10 min |
+| `military` | adsb.lol military-flagged aircraft | 30 s |
+| `satellites_classified` | amateur visual-observation element sets (mmccants.org) | 24 h |
+| `fires` | NASA FIRMS | 30 min |
+| `launches` | upstream launch provider | 30 min |
+| `vessels` | digitraffic AIS (Baltic, keyless); AISStream worldwide with `AISSTREAM_API_KEY` | live |
+
+**Wave 2:** `transit` and `rail`, `bikeshare`, `wind`, `cyclones`, `lightning`, `air_quality`, `radio` (world radio stations), `installations`, `alpr` (mapped plate-reader camera locations), `datacenters`, `dams`, `cables`, `gnss` integrity, road `traffic` (simulated, labelled so).
+
+**Wave 3, viewing features:** follow with trail, chase and cockpit view, nearby search by radius, satellite pass times, share links, Sentinel-2 recent imagery, timeline replay, sensor looks (CRT, night vision, thermal, noir), detection boxes, HUD, scene director, voice, local SDR input, MCP access.
+
+Datasets with NonCommercial or ShareAlike terms are fetched at run time and never committed to this repository. Each layer shows its attribution while it is on.
 
 ## Wire
 
@@ -42,7 +56,7 @@ Positions, little-endian: header `u32 version=1, u32 count, f64 t`, then `count`
 `u32 id, f32 lat, f32 lng, f32 alt_m (NaN = unknown), f32 heading_deg (NaN = unknown), f32 speed_mps`.
 
 A layer is fetched only while its `pos` key has a subscriber. One request at a time per source, 10 s timeout, body cap 8 MB, exponential backoff that respects `Retry-After`, and a generic User-Agent with no personal details.
-Camera image hosts are allow-listed (`images.data.gov.sg`, https only, no redirects), so the queryable cannot be used to fetch other addresses.
+Camera image hosts are allow-listed per source (https only, no redirects), so the queryable cannot be used to fetch other addresses.
 
 ## UI
 
