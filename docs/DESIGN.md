@@ -191,6 +191,10 @@ definePanel({ id, title, slot: 'center'|'right'|'bottom'|'overlay', scope: 'over
 Also `defineMapLayer`, `defineCommand`, `defineColumn` (overview table) and `defineStatus` (tab indicator rule). Drop-ins are ES modules in `plugins/ui/`, listed by the station in `/plugins.json`.
 
 **Drive.** WASD + QE, gamepad, on-screen stick. Sends to the piloted robot, or to every piloted robot when "group drive" is on. Each robot keeps its own lease, deadman and limits; there is no fleet-wide atomic motion. If any member loses its lease, link or e-stops, group drive sends zero to all and turns off. Blur, hidden tab, or disconnect sends zero.
+**Controls.** Every action (drive axes, stop, e-stop, speed up/down, next/previous robot, fit, follow, your plugin commands) can be bound to a key, gamepad button or axis in Controls settings: press "Change", then press the new input. Conflicts are shown before saving. Profiles can be named, exported and imported as JSON, and reset.
+STOP ALL can be rebound but never left without a key, and its on-screen button cannot be hidden.
+A small controls guide shows a keyboard and gamepad picture with what each input does now, lights up live as inputs are pressed, and can be pinned, collapsed or hidden. It is drawn from the active bindings, so it is never out of date.
+On-screen stick, keyboard driving and gamepad each have their own switch. Turning one off while it is driving sends zero first.
 **Video.** H.264 through WebCodecs, JPEG through createImageBitmap. Decode only what is visible, draw only the newest frame.
 
 ## CLI
