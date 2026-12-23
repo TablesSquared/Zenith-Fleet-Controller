@@ -16,6 +16,17 @@ The upstream name is a trademark, so this extension is called "World layers".
 6. **One layer, one file.** Each layer is one Rust source implementing the `Layer` trait plus one entry in the UI layer table, so adding a feed touches nothing else.
 7. **Public data only.** Layers show what the public source publishes. Layers that need a key are listed as "needs key" and stay off until the key is in the environment. Keys never reach the browser or the logs.
 
+## Two downloads
+
+| Release | Contains |
+|---|---|
+| `zenith-core` | Robot control only. No `world/`, no `ui/src/world/`, no World button, no feed code |
+| `zenith-full` | Core plus the World module, installed but off until enabled |
+
+World is removable: deleting `world/` and `ui/src/world/` leaves a working core with no other edit. The shell finds the UI part with `import.meta.glob`, and the station looks for the `zfleet-world` binary, so core never imports either by name. Dropping the module into a core install adds it.
+In the full version it can be disabled three ways: the World button, `zfleet station --no-world` (hides the button and refuses to start the service), or `world: false` in the station settings. The choice is remembered.
+Check before every release: build, tests and demo pass with both folders deleted.
+
 ## Layers
 
 The goal is the upstream feature set, delivered in waves. Exact endpoints, terms and quirks come from upstream `DATA_SOURCES.md` and the matching provider file.
