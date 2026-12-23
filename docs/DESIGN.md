@@ -51,7 +51,7 @@ Units: m, rad, m/s, rad/s, s. Poses are in the robot's `map.frame`, x forward, y
 | `cmd/vel` | subscribed by agent | Vel JSON | real_time / drop, express |
 | `rpc/<name>` | queryable | JSON in, `{"ok":bool,"error":str\|null,"data":any}` out | interactive_high |
 
-**Info** `{"v":1,"id","name","kind","features":["drive","nav","slam","video"],"limits":{"vx","vy","wz"},"modes":[str],"map_frame":str|null,"footprint_radius":m,"cameras":[{"id","name","codec","width","height","fps"}],"rpcs":[str],"color":str|null}`
+**Info** `{"v":1,"id","name","kind","features":["drive","nav","slam","video"],"limits":{"vx","vy","wz"},"modes":[str],"map_frame":str|null,"footprint_radius":m,"cameras":[{"id","name","codec","width","height","fps"}],"rpcs":[str],"color":str|null,"geo":{"lat","lng","heading"}|null}`
 
 **State** `{"t":unix_s,"pose":{"x","y","yaw"}|null,"vel":{"vx","vy","wz"},"battery":0..1|null,"mode":str|null,"estop":bool,"nav":"idle"|"active"|"succeeded"|"failed"|"canceled","operator":str|null,"operator_name":str|null,"stop_reason":"estop"|"deadman"|"lease"|"link"|null,"cmd_age":s|null,"extra":{}}`
 
@@ -129,7 +129,7 @@ Threading: Zenoh callbacks only store the newest value. One 50 Hz control thread
 One YAML per robot, unknown keys rejected with the nearest valid name. Each driver, module and camera class declares its own keys in `DEFAULTS`, so plugins are validated too.
 
 ```yaml
-robot: {id: duck1, name: Duck 1, kind: microduck, color: null, footprint_radius: 0.10}
+robot: {id: duck1, name: Duck 1, kind: microduck, color: null, footprint_radius: 0.10, geo: null}   # geo: {lat, lng, heading}
 connect: ["tcp/192.168.1.10:7447"]
 limits: {vx: 0.15, vy: 0.10, wz: 0.8}
 safety: {deadman_s: 0.3, lease_s: 3.0, on_operator_lost: cancel}
@@ -172,6 +172,14 @@ Pose is interpolated between updates by at most one update period and never extr
 Click = goal preview with confirm, drag = goal with heading, Shift+click = add waypoint. With several robots selected, goals are spread so they do not share one point.
 Robots with the same `map_frame` share a map; other frames are listed in a map switcher.
 
+**Globe zoom.** One continuous zoom: globe, country, simplified streets, then the live SLAM map at robot range.
+`robot.geo` anchors the map frame: latitude and longitude of its origin and the compass bearing of its +x axis. Robots without `geo` stay in the metric map and are listed as "not placed"; no location is ever guessed.
+- MapLibre GL draws the globe and streets, loaded only on first zoom-out, so normal use pays nothing.
+- Below about 2 px/m the geographic view takes over with a cross-fade; above it the metric canvas is in charge. Scale, centre and rotation match at the hand-over, so nothing jumps. The metric map always stays x-right; the geographic view turns by `heading` during the fade.
+- Robots become pins, clustered per site with counts and the worst status. Clicking a site flies down to its map.
+- Default basemap is a bundled coastline (Natural Earth), fully offline. Streets are opt-in with one button, because tile requests tell the tile server which area is on screen. The choice is remembered and the source URL is a setting. Offline or failed tiles fall back to the coastline.
+- Goals can only be placed on the metric map. Streets are context, not something to navigate by.
+
 **Panel API**, the same for built-in and drop-in:
 
 ```ts
@@ -191,4 +199,4 @@ Also `defineMapLayer`, `defineCommand`, `defineColumn` (overview table) and `def
 
 ## Later, not in v1
 
-Recorded telemetry with replay, map alignment between frames, bandwidth profiles, remote config deployment, GPS and outdoor maps, multi-PC operator accounts.
+Recorded telemetry with replay, map alignment between frames, bandwidth profiles, remote config deployment, GPS navigation, downloaded offline street regions, multi-PC operator accounts.

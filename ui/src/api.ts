@@ -2,10 +2,12 @@
 export type Feature = 'drive' | 'nav' | 'slam' | 'video';
 export interface Pose { x: number; y: number; yaw: number }
 export interface CameraInfo { id: string; name: string; codec: 'jpeg' | 'h264'; width: number; height: number; fps: number }
+// [cheesecake] where the map frame origin sits on Earth; heading = compass degrees of map +x
+export interface Geo { lat: number; lng: number; heading: number }
 export interface Info {
   v: 1; id: string; name: string; kind: string; features: Feature[];
   limits: { vx: number; vy: number; wz: number }; modes: string[];
-  map_frame: string | null; footprint_radius: number; cameras: CameraInfo[]; rpcs: string[]; color: string | null;
+  map_frame: string | null; footprint_radius: number; cameras: CameraInfo[]; rpcs: string[]; color: string | null; geo: Geo | null;
 }
 export interface RobotState {
   t: number; pose: Pose | null; vel: { vx: number; vy: number; wz: number };
