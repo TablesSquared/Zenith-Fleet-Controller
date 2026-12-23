@@ -42,11 +42,12 @@ The goal is the upstream feature set, delivered in waves. Exact endpoints, terms
 | `radar` | api.rainviewer.com frame index; tiles go browser-direct | 10 min |
 | `military` | adsb.lol military-flagged aircraft | 30 s |
 | `satellites_classified` | amateur visual-observation element sets (mmccants.org) | 24 h |
+| `alpr` | mapped licence-plate-reader camera locations from OpenStreetMap (ODbL), for the city in view. Locations and tags only, no plate data or images | 24 h on disk |
 | `fires` | NASA FIRMS | 30 min |
 | `launches` | upstream launch provider | 30 min |
 | `vessels` | digitraffic AIS (Baltic, keyless); AISStream worldwide with `AISSTREAM_API_KEY` | live |
 
-**Wave 2:** `transit` and `rail`, `bikeshare`, `wind`, `cyclones`, `lightning`, `air_quality`, `radio` (world radio stations), `installations`, `alpr` (mapped plate-reader camera locations), `datacenters`, `dams`, `cables`, `gnss` integrity, road `traffic` (simulated, labelled so).
+**Wave 2:** `transit` and `rail`, `bikeshare`, `wind`, `cyclones`, `lightning`, `air_quality`, `radio` (world radio stations), `installations`, `datacenters`, `dams`, `cables`, `gnss` integrity, road `traffic` (simulated, labelled so).
 
 **Wave 3, viewing features:** follow with trail, chase and cockpit view, nearby search by radius, satellite pass times, share links, Sentinel-2 recent imagery, timeline replay, sensor looks (CRT, night vision, thermal, noir), detection boxes, HUD, scene director, voice, local SDR input, MCP access.
 
