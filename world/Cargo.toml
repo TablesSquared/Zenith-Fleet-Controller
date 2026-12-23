@@ -1,0 +1,20 @@
+[package]
+name = "zfleet-world"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+zenoh = { version = "1.10", default-features = false, features = ["transport_tcp"] }
+sgp4 = "2"
+serde_json = "1"
+ureq = "3"
+ctrlc = "3"
+miniz_oxide = "0.8"
+httpdate = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
