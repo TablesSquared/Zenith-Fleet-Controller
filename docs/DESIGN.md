@@ -153,7 +153,23 @@ zenoh: {}        # raw Zenoh config, e.g. TLS and user/password
 **Buttons.** A control is on screen only if it is needed now. Always visible: tabs, STOP ALL, and Pilot or Release for the current robot. Everything else appears on hover, focus or selection, sits in one "more" menu, or is in the Ctrl+K palette. Touch devices get the menu, since they have no hover. No empty panels: unknown rows, empty logs and unavailable features are not drawn.
 **Robot images.** Each config can set `robot.image` (side view: tabs, table, inspector) and `robot.image_top` (seen from above, nose up: drawn on the map to scale and turned with the heading). A value is a built-in name or a PNG, WebP, JPEG or SVG file, at most 512 KB. The agent serves the bytes over Zenoh, so the station needs no copy; the UI caches them by hash and shows them only through `<img>` or canvas, never as inline markup. Without `image_top` the map draws a plain disc with a heading mark. Images are grey with a teal hint; offline robots lose the teal.
 
-Layout, a VS Code-like shell:
+**Full-screen map.** The map fills the window edge to edge; everything else floats over it as soft graphite cards (radius 12, slight translucency, no outline) and leaves when it is not needed. Map detail is thin light lines on near-black: streets and building outlines at globe and street level, walls at robot range. Markers are the brightest thing on screen. Thin leader lines join a label or card to its robot.
+**Tabs hide themselves.** At rest the tab strip is a slim line at the top edge with one small status mark per robot, so the fleet's state is still visible. It opens when the pointer reaches the top edge, on keyboard focus, on Ctrl+1..9, or on a tap, and closes 600 ms after the pointer leaves. A robot that raises a warning, e-stops or drops offline opens its own tab for 4 s. A setting keeps the strip open. STOP ALL never hides.
+**Command wheel.** Clicking a robot (map, tab strip or fleet list) glides it to the centre, enlarges and lights it, dims everything else, and opens a ring of choices around it, in the manner of a game's battle menu. Default choices:
+
+| Choice | Key | Effect |
+|---|---|---|
+| Control | Enter | the pilot confirmation. Takes the lease and starts driving; names the other pilot and asks again when it is held |
+| Stop | X | e-stop for this robot, at once, no confirmation. Shown as Reset while stopped |
+| Go to | G | then click the map; needs `nav`, takes the lease after confirmation |
+| Camera | C | video; needs `video` |
+| Follow | F | the map follows this robot |
+| Details | I | inspector card |
+
+Opening the wheel never takes control or moves a robot. Choices can be reached by pointer, by their letter, by arrow keys, by gamepad stick or d-pad, and by touch; Esc or a click outside closes it and returns the view to where it was. It opens in at most 180 ms and accepts input from its first frame. Under reduced motion it appears at once. A robot without a position gets the same wheel at the centre of the screen. While you are driving one robot, opening another robot's wheel sends zero to the first.
+Plugins add choices with `defineAction`; more than 8 go under "More".
+
+Layout, a VS Code-like shell (shown with the tab strip open):
 
 ```
 [ Overview | * duck1 | * duck2 | ! tita | + ]            4 robots, 2 moving     [STOP ALL]
@@ -170,8 +186,8 @@ A robot tab shows map, video or both split, decided by its Info `features` and r
 Changing tab never moves control silently: switching away from a robot being driven sends zero first.
 
 **Overview table.** Columns: status, name, activity, battery, link RTT, pilot. Sortable, keyboard usable.
-Clicking a name: the map glides to that robot (<=350 ms, instant under reduced motion), selects it with a ring and heading, dims the others, and shows a `Pilot duck1?` confirm chip beside it.
-**Selecting never takes control.** Only confirming the chip (or Enter) calls `acquire` and opens the robot's tab. A robot with no pose shows "no position" and the map does not move.
+Clicking a name: the map glides to that robot (<=350 ms, instant under reduced motion), selects it with a ring and heading, dims the others, and opens its command wheel.
+**Selecting never takes control.** Only choosing Control in the wheel (or Enter) calls `acquire` and opens the robot's tab. A robot with no pose shows "no position" and the map does not move.
 
 **Map.** One canvas. Tiles cached as bitmaps at whole-cell alignment, never smoothed when zoomed in, so walls stay where the data puts them. Redraw only on change.
 Zoom goes to the cursor with inertia; pan by drag; F follows; 0 fits all. Scale bar, grid and cursor coordinates in metres.
@@ -196,7 +212,7 @@ definePanel({ id, title, slot: 'center'|'right'|'bottom'|'overlay', scope: 'over
 ```
 
 `Api`: `robots` (store with subscribe), `selection`, `tabs`, `call(robot, rpc, params)`, `subscribe(keySuffix, robot, fn)`, `map` (add layers, world/screen transforms, `flyTo`), `keys`, `settings`, `toast`.
-Also `defineMapLayer`, `defineCommand`, `defineColumn` (overview table) and `defineStatus` (tab indicator rule). Drop-ins are ES modules in `plugins/ui/`, listed by the station in `/plugins.json`.
+Also `defineMapLayer`, `defineCommand`, `defineAction` (command wheel), `defineColumn` (overview table) and `defineStatus` (tab indicator rule). Drop-ins are ES modules in `plugins/ui/`, listed by the station in `/plugins.json`.
 
 **Drive.** WASD + QE, gamepad, on-screen stick. Sends to the piloted robot, or to every piloted robot when "group drive" is on. Each robot keeps its own lease, deadman and limits; there is no fleet-wide atomic motion. If any member loses its lease, link or e-stops, group drive sends zero to all and turns off. Blur, hidden tab, or disconnect sends zero.
 **Controls.** Every action (drive axes, stop, e-stop, speed up/down, next/previous robot, fit, follow, your plugin commands) can be bound to a key, gamepad button or axis in Controls settings: press "Change", then press the new input. Conflicts are shown before saving. Profiles can be named, exported and imported as JSON, and reset.

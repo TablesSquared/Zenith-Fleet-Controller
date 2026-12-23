@@ -51,6 +51,12 @@ export interface Status { level: StatusLevel; text: string }
 export interface Command { id: string; title: string; keys?: string; run(api: Api): void }
 export interface Column { id: string; title: string; order: number; text(r: Robot, api: Api): string; sort?(r: Robot): number | string }
 export interface StatusRule { id: string; order: number; test(r: Robot, api: Api): Status | null }   // [cheesecake] lowest order wins
+// [cheesecake] one choice in the command wheel; plugins add their own
+export interface Action {
+  id: string; title: string; icon: string; order: number; danger?: boolean;   // [cheesecake] icon = name from the icon set, or an SVG path string
+  when?(r: Robot, api: Api): true | false | string;   // [cheesecake] false = hidden, string = shown disabled with this reason
+  run(r: Robot, api: Api): void;
+}
 export type Slot = 'center' | 'right' | 'bottom' | 'overlay';
 export interface Panel {
   id: string; title: string; slot: Slot; scope: 'overview' | 'robot' | 'both'; order?: number; requires?: Feature[];
@@ -75,7 +81,7 @@ export interface Api {
   settings: { get<T>(key: string, fallback: T): T; set(key: string, value: unknown): void };
   toast(level: 'info' | 'warn' | 'error', text: string): void;
   definePanel(p: Panel): void; defineMapLayer(l: MapLayer): void; defineCommand(c: Command): void;
-  defineColumn(c: Column): void; defineStatus(r: StatusRule): void;
+  defineAction(a: Action): void; defineColumn(c: Column): void; defineStatus(r: StatusRule): void;
 }
 // [cheesecake] drop-in file: export default (api: Api) => void
 export type Plugin = (api: Api) => void;
