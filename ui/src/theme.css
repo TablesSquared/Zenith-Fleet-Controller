@@ -1,0 +1,16 @@
+/* [cheesecake] a theme is this one file */
+:root {
+  color-scheme: dark;
+  --bg: #111213;
+  --surface: #191a1c;
+  --raised: #232527;
+  --line: #2e3133;
+  --text: #e3e4e5;
+  --muted: #9b9fa3;
+  --accent: #74b3a8;
+  --warn: #d6a45c;
+  --danger: #e2685f;
+  --map-free: #1f2123;
+  --map-wall: #d2d5d5;
+  --map-unknown: #131415;
+}

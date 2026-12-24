@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>map dev</title>
+    <style>
+      :root { --bg:#0e1214; --surface:#171d20; --line:#2a3438; --text:#e3eced; --muted:#8b9b9f; --accent:#2fc4b2; --warn:#e5b14a; --danger:#ef6461; --map-free:#1f2a2e; --map-wall:#c8fff5; --map-unknown:#12181a; }
+      body { margin: 0; background: var(--bg); font-family: system-ui, sans-serif; }
+      #map { width: 1280px; height: 720px; }
+      #video { width: 640px; height: 400px; }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+    <div id="video"></div>
+    <script type="module" src="./dev.ts"></script>
+  </body>
+</html>

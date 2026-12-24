@@ -1,0 +1,60 @@
+# [cheesecake] starter robot: Raspberry Pi, two motors, one camera, no ROS; not yet run on a Pi
+# [cheesecake] guide: docs/RASPBERRY_PI.md
+
+robot:
+  id: pi1                         # [cheesecake] unique, a-z 0-9 _ -
+  name: Pi Robot                  # [cheesecake] shown in the UI
+  kind: raspberry-pi              # [cheesecake] free text
+  footprint_radius: 0.12          # [cheesecake] metres, measure yours
+  geo: null                       # [cheesecake] null or {lat, lng, heading} of the map origin and +x bearing
+
+connect: ["tcp/192.168.1.10:7447"]  # [cheesecake] your control PC
+
+limits:
+  vx: 0.2                         # [cheesecake] m/s, start low
+  vy: 0                           # [cheesecake] two wheels cannot strafe
+  wz: 1.0                         # [cheesecake] rad/s
+
+safety:
+  deadman_s: 0.3                  # [cheesecake] halt when velocity stops arriving
+  lease_s: 3.0                    # [cheesecake] operator control lease
+  on_operator_lost: cancel        # [cheesecake] what happens to a goal if the operator leaves
+
+driver:
+  type: basic                     # [cheesecake] plugins/agent/basic_robot.py
+  wheel_separation: 0.15          # [cheesecake] metres between wheel centres
+  max_wheel_speed: 0.5            # [cheesecake] m/s at full power, measure yours
+  motors:
+    type: print                   # [cheesecake] print (no hardware), gpio or serial
+    left:                         # [cheesecake] gpio only, BCM pin numbers
+      forward: 5                  # [cheesecake] IN1 or AIN1
+      backward: 6                 # [cheesecake] IN2 or AIN2
+      enable: 12                  # [cheesecake] ENA or PWMA
+      invert: false               # [cheesecake] true if this wheel turns backwards (serial too)
+    right:
+      forward: 16                 # [cheesecake] IN3 or BIN1
+      backward: 20                # [cheesecake] IN4 or BIN2
+      enable: 13                  # [cheesecake] ENB or PWMB
+      invert: false               # [cheesecake] true if this wheel turns backwards
+    heartbeat: null               # [cheesecake] gpio only: pin toggled for an external watchdog
+    port: /dev/ttyUSB0            # [cheesecake] serial only, often /dev/ttyACM0
+    baud: 115200                  # [cheesecake] serial only
+
+nav:
+  enabled: false                  # [cheesecake] no navigation without ROS
+
+slam:
+  enabled: false                  # [cheesecake] no lidar
+
+video:
+  enabled: true                   # [cheesecake] camera streaming
+  cameras:
+    - id: front                   # [cheesecake] used in the video key
+      name: Front                 # [cheesecake] shown in the UI
+      source: webcam              # [cheesecake] USB webcam; picamera2 for the Pi camera module
+      device: 0                   # [cheesecake] camera index
+      codec: jpeg                 # [cheesecake] Pi 5 has no hardware H.264 encoder
+      width: 640                  # [cheesecake] pixels
+      height: 480                 # [cheesecake] pixels
+      fps: 15                     # [cheesecake] frame rate cap
+      quality: 70                 # [cheesecake] JPEG quality

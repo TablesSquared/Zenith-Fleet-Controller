@@ -1,0 +1,20 @@
+.zmap .zglobe { position: absolute; inset: 0; z-index: 2; background: var(--bg); opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s; }
+.zmap .zglobe.on { opacity: 1; visibility: visible; transition: opacity 0.25s; }
+/* [cheesecake] metric canvas and chrome leave the tab order once covered */
+.zmap > canvas, .zmap > .zmap-tools { transition: visibility 0s; }
+.zmap.geo > :not(.zglobe) { visibility: hidden; transition: visibility 0s 0.25s; }
+@media (prefers-reduced-motion: reduce) { .zmap .zglobe, .zmap .zglobe.on, .zmap.geo > :not(.zglobe) { transition: none; } }
+.zmap .zglobe-map { position: absolute; inset: 0; touch-action: none; }
+.zmap .zglobe .zmap-tools { z-index: 3; }
+.zmap .zglobe-note { position: absolute; left: calc(var(--zi-left, 0px) + 10px); top: calc(var(--zi-top, 0px) + 10px); z-index: 3; color: var(--muted); max-width: 50%; }
+.zmap button.zglobe-pin { display: flex; gap: 6px; align-items: center; border-radius: 12px; white-space: nowrap; }
+.zmap .maplibregl-ctrl-bottom-right { right: var(--zi-right, 0px); bottom: var(--zi-bottom, 0px); }
+.zglobe-pin b { min-width: 1.4em; border-radius: 8px; background: var(--muted); color: var(--bg); }
+.zglobe-pin[data-worst='piloting'] b { background: var(--accent); }
+.zglobe-pin[data-worst='estop'] { border-color: var(--danger); }
+.zglobe-pin[data-worst='estop'] b { background: var(--danger); }
+.zglobe-pin[data-worst='warning'] { border-color: var(--warn); }
+.zglobe-pin[data-worst='warning'] b { background: var(--warn); }
+.zglobe-pin[data-worst='offline'] { opacity: 0.6; }
+.zmap .maplibregl-ctrl-attrib { background: var(--surface); color: var(--muted); font-size: 11px; }
+.zmap .maplibregl-ctrl-attrib a { color: var(--muted); }

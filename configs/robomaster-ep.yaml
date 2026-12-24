@@ -1,0 +1,27 @@
+# [cheesecake] DJI RoboMaster EP over the plaintext SDK; never tested on a robot
+# [cheesecake] WARNING: DJI documents no command timeout; if the link drops while moving, the EP may keep rolling
+
+robot:
+  id: ep1
+  name: EP 1
+  kind: robomaster-ep
+  footprint_radius: 0.20          # [cheesecake] UNVERIFIED, measure
+  geo: null                       # [cheesecake] null or {lat, lng, heading} of the map origin and +x bearing
+
+connect: ["tcp/192.168.1.10:7447"]  # [cheesecake] your control PC
+
+limits: {vx: 0.5, vy: 0.3, wz: 1.0}  # [cheesecake] robot allows 3.5 m/s and 600 deg/s
+
+driver:
+  type: robomaster
+  connection: direct              # [cheesecake] direct 192.168.2.1, usb 192.168.42.2, router
+  ip: null                        # [cheesecake] override; router + null = listen for the robot's broadcast
+  mode: null                      # [cheesecake] chassis_lead, gimbal_lead (ignores turn commands), free, or leave
+
+nav: {enabled: false}
+slam: {enabled: false}            # [cheesecake] odometry drifts, so there is no map position
+
+video:
+  enabled: true
+  cameras:
+    - {id: front, name: Front, source: robomaster, codec: h264, width: 640, height: 360, fps: 15}

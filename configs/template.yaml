@@ -1,0 +1,87 @@
+# [cheesecake] every key, one comment each; copy this file or run `zfleet new`
+# [cheesecake] add `extends: other.yaml` to start from another file; ${VAR:-default} reads the environment
+
+robot:
+  id: robot1                      # [cheesecake] unique, a-z 0-9 _ -
+  name: Robot 1                   # [cheesecake] shown in the UI
+  kind: generic                   # [cheesecake] free text, e.g. tita or microduck
+  color: null                     # [cheesecake] CSS colour or null for automatic
+  footprint_radius: 0.20          # [cheesecake] metres
+  geo: null                       # [cheesecake] null or {lat, lng, heading} of the map origin and +x bearing
+
+connect: ["tcp/127.0.0.1:7447"]   # [cheesecake] Zenoh router on the control PC
+
+limits:
+  vx: 0.3                         # [cheesecake] m/s forward
+  vy: 0.3                         # [cheesecake] m/s sideways, 0 = cannot strafe
+  wz: 1.0                         # [cheesecake] rad/s
+
+safety:
+  deadman_s: 0.3                  # [cheesecake] halt when velocity stops arriving
+  lease_s: 3.0                    # [cheesecake] operator control lease
+  on_operator_lost: cancel        # [cheesecake] cancel or continue the goal
+
+driver:
+  type: ros2                      # [cheesecake] ros2, sim or a plugin
+  namespace: ""                   # [cheesecake] ROS namespace, {id} = robot id
+  tf_namespaced: false            # [cheesecake] true = read tf and tf_static inside the namespace
+  cmd_vel:                        # [cheesecake] null disables driving
+    topic: cmd_vel                # [cheesecake] relative names go under the namespace
+    type: Twist                   # [cheesecake] Twist, TwistStamped or pkg/msg/Type with a .twist
+    frame: base_link              # [cheesecake] header frame for stamped types
+    fields: {}                    # [cheesecake] constant extra message fields
+  odom:
+    topic: odom                   # [cheesecake] nav_msgs/Odometry, gives measured velocity
+  pose:
+    source: tf                    # [cheesecake] tf, odom or topic
+    map_frame: map                # [cheesecake] TF frame of the map
+    base_frame: base_link         # [cheesecake] TF frame of the robot
+    topic: null                   # [cheesecake] only for source: topic
+    type: PoseStamped             # [cheesecake] or PoseWithCovarianceStamped
+  map:
+    topic: map                    # [cheesecake] nav_msgs/OccupancyGrid, latched
+  scan:
+    topic: scan                   # [cheesecake] sensor_msgs/LaserScan
+  path:
+    topic: plan                   # [cheesecake] nav_msgs/Path
+  battery:
+    topic: null                   # [cheesecake] e.g. battery_state
+    field: percentage             # [cheesecake] message field, 0..1 or 0..100
+    type: sensor_msgs/BatteryState  # [cheesecake] message type
+  nav:
+    action: navigate_to_pose      # [cheesecake] NavigateToPose action
+    route_action: navigate_through_poses  # [cheesecake] NavigateThroughPoses action
+  initial_pose:
+    topic: initialpose            # [cheesecake] relocalisation
+  estop_lock:
+    topic: null                   # [cheesecake] latched std_msgs/Bool for twist_mux
+  modes: null                     # [cheesecake] e.g. {stand: {topic: mode, type: std_msgs/String, value: stand}}
+
+nav:
+  enabled: true                   # [cheesecake] goals and routes
+
+slam:
+  enabled: true                   # [cheesecake] map, scan and relocalise
+  map_frame: map                  # [cheesecake] robots with the same name share one map
+
+video:
+  enabled: false                  # [cheesecake] camera streaming
+  cameras:
+    - id: front                   # [cheesecake] used in the video key
+      name: Front                 # [cheesecake] shown in the UI
+      source: webcam              # [cheesecake] webcam, ros_image, test or a plugin
+      device: 0                   # [cheesecake] webcam only: index, path or URL
+      # topic: image_raw          # [cheesecake] ros_image only
+      # compressed: null          # [cheesecake] ros_image only, null = guess from topic
+      codec: h264                 # [cheesecake] h264 or jpeg
+      width: 640                  # [cheesecake] pixels, 0 = native
+      height: 480                 # [cheesecake] pixels, 0 = native
+      fps: 15                     # [cheesecake] frame rate cap
+      quality: 80                 # [cheesecake] JPEG quality
+      encoder: libx264            # [cheesecake] PyAV H.264 encoder name
+      encoder_options: {}         # [cheesecake] extra encoder options
+      bitrate: 1500000            # [cheesecake] H.264 bits per second
+      keyframe_s: 1.0             # [cheesecake] seconds between keyframes, at most 1
+
+modules: {}                       # [cheesecake] settings for plugin modules
+zenoh: {}                         # [cheesecake] raw Zenoh config, e.g. TLS and password

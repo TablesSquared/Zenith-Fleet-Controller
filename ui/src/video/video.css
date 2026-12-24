@@ -1,0 +1,14 @@
+.zvideo { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--bg); color: var(--text); font-size: 12px; }
+.zvideo-bar { display: flex; gap: 8px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.zvideo-bar span { flex: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.zvideo-bar select, .zvideo-bar button { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; font: inherit; }
+.zvideo-stage { position: relative; flex: 1; min-height: 0; }
+.zvideo-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.zvideo-lost { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--warn); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; }
+.zvideo-lost[hidden] { display: none; }
+.zvideo-bar [hidden] { display: none; }
+/* [cheesecake] at rest only the picture; touch has no hover, so it stays there */
+@media (hover: hover) {
+  .zvideo-bar button, .zvideo-bar span { opacity: 0; }
+  .zvideo:hover .zvideo-bar button, .zvideo:hover .zvideo-bar span, .zvideo-bar:focus-within > * { opacity: 1; }
+}
