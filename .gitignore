@@ -6,3 +6,9 @@ dist/
 .zfleet/
 *.local.yaml
 .pytest_cache/
+# [cheesecake] AI assistant files stay local
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.claude/
+_Claude/
