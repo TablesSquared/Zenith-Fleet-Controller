@@ -8,7 +8,7 @@ targeting features.
 
 ```
 central PC (station)                                  robot (agent)
-browser UI --ws 127.0.0.1:10000--> zenohd <--tcp 7447--> zfleet agent --> driver (ros2 | sim | plugin)
+browser UI --ws 127.0.0.1:10000--> gate --> zenohd <--tcp 7447--> zfleet agent --> driver (ros2 | sim | plugin)
             zenoh-ts                 router               eclipse-zenoh
 ```
 
@@ -20,7 +20,7 @@ browser UI --ws 127.0.0.1:10000--> zenohd <--tcp 7447--> zfleet agent --> driver
 | Drop-in mods | `plugins/agent/*.py`, `plugins/ui/*.js` | loaded at start, no rebuild |
 
 The Python package is `zfleet`, never `zenoh`: that import name belongs to eclipse-zenoh.
-HTTP is used only to deliver the static UI files on 127.0.0.1. No robot data crosses HTTP.
+HTTP on 127.0.0.1 delivers the static UI files and the World switch ([Security](#security)). No robot data crosses HTTP.
 
 ## Rules
 
@@ -223,7 +223,24 @@ On-screen stick, keyboard driving and gamepad each have their own switch. Turnin
 
 ## CLI
 
-`zfleet station` (starts router and UI) · `zfleet agent <config>` · `zfleet demo` (station and sim fleet) · `zfleet new` (config wizard) · `zfleet check <config>` · `zfleet setup` (fetch the matching router and plugin) · `zfleet plugin new driver|module|panel <name>`
+`zfleet station [--secure|--no-secure] [--world|--no-world] [--dev-origin URL]` (starts router and UI) · `zfleet agent <config>` · `zfleet demo` (station and sim fleet) · `zfleet new` (config wizard) · `zfleet check <config>` · `zfleet setup` (fetch the matching router and plugin) · `zfleet plugin new driver|module|panel <name>`
+
+## Security
+
+**Gate.** The router's remote-api websocket checks neither Origin nor password (plugin 1.10.2 has only TLS settings), so the station never exposes it. The plugin binds a random `127.a.b.c` address and port (macOS has only 127.0.0.1: random port), which the static server never returns. The gate listens on `127.0.0.1:<ws-port>`, reads the upgrade request (8 KB, 3 s), requires `Host` 127.0.0.1 or localhost with its port and `Origin` equal to the station's UI (or a `--dev-origin`, e.g. `http://localhost:5173` for Vite), then copies bytes both ways without parsing frames.
+
+**HTTP.** `GET /station.json` returns `{"world": "disabled"|"missing"|"off"|"on"}`. `POST /world` with `{"on": bool}` starts or stops `zfleet-world`, remembers the choice and returns the same object. The POST needs our `Host`, an `Origin` equal to it and `Content-Type: application/json`; when disabled it answers 403.
+
+**Secure mode.** Port 7447 listens on the network. `zfleet station --secure` requires Zenoh user/password (remembered; `--no-secure` turns it off). The password is created once in `~/.zfleet/credentials`, readable by that user only. Each robot sets `ZFLEET_PASSWORD` and adds:
+
+```yaml
+zenoh:
+  transport/auth/usrpwd: {user: zfleet, password: "${ZFLEET_PASSWORD}"}
+```
+
+An agent with a missing or wrong password exits with an error. The station passes `ZFLEET_USER` and `ZFLEET_PASSWORD` to `zfleet-world` in its environment. `zfleet demo` listens on loopback only and uses no password.
+
+**Still open.** Anyone with local access to the PC can read the router's files and reach its loopback ports. Traffic is unencrypted unless TLS is configured. The UI cannot tell operators apart: the lease prevents accidents, not intruders.
 
 ## Later, not in v1
 

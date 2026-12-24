@@ -1,0 +1,59 @@
+# [cheesecake] DDTRobot TITA wheeled biped: drive and video, no SLAM
+# [cheesecake] source: github.com/DDTRobot/TITA-SDK-ROS2 at 5268c95; never tested on a robot
+# [cheesecake] needs tita_locomotion_interfaces built and sourced, and USE-SDK mode picked on the remote
+# [cheesecake] do NOT run the vendor sdk_launch.py alongside: its demo publishes turn commands on the same topic
+# [cheesecake] UNVERIFIED: vendor publishes at 100-170 Hz; zfleet sends at its own lower rate and only while driving
+# [cheesecake] UNVERIFIED: what the robot does when commands stop; test wheels off the ground first
+
+robot:
+  id: tita
+  name: TITA
+  kind: tita
+  footprint_radius: 0.35          # [cheesecake] UNVERIFIED, measure
+  geo: null                       # [cheesecake] null or {lat, lng, heading} of the map origin and +x bearing
+  image: tita
+
+connect: ["tcp/192.168.1.10:7447"]  # [cheesecake] your control PC
+
+limits: {vx: 0.3, vy: 0, wz: 0.8}  # [cheesecake] no strafing
+
+driver:
+  type: ros2
+  namespace: "/${TITA_NS:-tita}"  # [cheesecake] vendor uses tita + serial suffix: export TITA_NS
+  cmd_vel:
+    topic: command/user/command
+    type: tita_locomotion_interfaces/msg/LocomotionCmd
+    frame: cmd
+    fields:
+      fsm_mode: transform_up      # [cheesecake] UNVERIFIED as the right mode while driving (vendor demo value)
+      pose: {position: {z: 0.2}}  # [cheesecake] body height in m, vendor demo value
+  odom: {topic: chassis/odometry}  # [cheesecake] UNVERIFIED that the stock robot publishes it
+  pose: {source: odom}            # [cheesecake] odometry only, drifts
+  battery:
+    topic: system/battery/left    # [cheesecake] left pack only
+    type: sensor_msgs/BatteryState  # [cheesecake] UNVERIFIED type and field
+    field: percentage
+  modes:                          # [cheesecake] UNVERIFIED effect; jump left out on purpose
+    stand:
+      topic: command/user/command
+      type: tita_locomotion_interfaces/msg/LocomotionCmd
+      value: {fsm_mode: transform_up}
+    lower:
+      topic: command/user/command
+      type: tita_locomotion_interfaces/msg/LocomotionCmd
+      value: {fsm_mode: transform_down}
+
+nav: {enabled: false}
+slam: {enabled: false}
+
+video:
+  enabled: true
+  cameras:
+    - id: front
+      name: Front
+      source: ros_image
+      topic: perception/camera/image/left  # [cheesecake] UNVERIFIED that it is published; or use source: webcam
+      codec: h264
+      width: 640
+      height: 480
+      fps: 15

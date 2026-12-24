@@ -1,0 +1,36 @@
+# [cheesecake] XGO microduck with LD19 lidar; more ducks: --set robot.id=duck2
+# [cheesecake] UNVERIFIED: the duck stack must be launched in namespace /<id> with /tf and /tf_static remapped into it
+# [cheesecake] ducks share the "lab" map only if their maps have the same origin
+
+robot:
+  id: duck1
+  name: ${DUCK_NAME:-Duck}
+  kind: microduck
+  footprint_radius: 0.10
+  geo: null                       # [cheesecake] null or {lat, lng, heading} of the map origin and +x bearing
+  image: microduck
+
+connect: ["tcp/192.168.1.10:7447"]  # [cheesecake] your control PC
+
+limits: {vx: 0.15, vy: 0.10, wz: 0.8}
+
+driver:
+  type: ros2
+  namespace: "/{id}"
+  tf_namespaced: true
+  cmd_vel: {topic: cmd_vel_key}   # [cheesecake] the duck bridge's manual input, above Nav2's cmd_vel_nav
+  odom: {topic: odom}
+  pose: {source: tf, map_frame: map, base_frame: base_link}
+  map: {topic: map}
+  scan: {topic: scan}
+  path: {topic: plan}
+  nav: {action: navigate_to_pose, route_action: navigate_through_poses}
+  initial_pose: null              # [cheesecake] slam_toolbox mapping mode ignores initialpose
+
+nav: {enabled: true}
+slam: {enabled: true, map_frame: lab}
+
+video:
+  enabled: true
+  cameras:
+    - {id: front, name: Front, source: webcam, device: 0, codec: h264, width: 640, height: 480, fps: 15}

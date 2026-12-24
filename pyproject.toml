@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zfleet"
+version = "0.1.0"
+description = "Multi-robot control over Zenoh"
+requires-python = ">=3.9"
+dependencies = ["eclipse-zenoh>=1.10,<1.11", "pyyaml>=6", "numpy>=1.23"]
+
+[project.optional-dependencies]
+video = ["opencv-python-headless", "av"]
+dev = ["pytest", "pip", "setuptools>=68"]
+
+[project.scripts]
+zfleet = "zfleet.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["zfleet*"]
+
+[tool.setuptools.package-data]
+zfleet = ["images/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# [cheesecake] two halves, each under a minute: -m "not slow" and -m slow
+markers = ["slow: real routers, processes or package builds"]

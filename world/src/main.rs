@@ -262,6 +262,12 @@ fn serve(connect: &str, names: &[&str], view: View, net: Arc<Net>) -> zenoh::Res
     config.insert_json5("mode", "\"client\"")?;
     config.insert_json5("connect/endpoints", &json!([connect]).to_string())?;
     config.insert_json5("scouting/multicast/enabled", "false")?;
+    // [cheesecake] zfleet station --secure passes these
+    for (key, var) in [("user", "ZFLEET_USER"), ("password", "ZFLEET_PASSWORD")] {
+        if let Ok(value) = std::env::var(var) {
+            config.insert_json5(&format!("transport/auth/usrpwd/{key}"), &json!(value).to_string())?;
+        }
+    }
     let session = zenoh::open(config).wait()?;
     let shared = Arc::new(Shared { view: Mutex::new(view), ..Shared::default() });
     let flag = shared.clone();

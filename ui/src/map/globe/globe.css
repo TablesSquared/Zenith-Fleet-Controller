@@ -1,0 +1,36 @@
+.zmap .zglobe { position: absolute; inset: 0; z-index: 2; opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s; }
+.zmap .zglobe.on { opacity: 1; visibility: visible; transition: opacity 0.25s; }
+/* [cheesecake] metric canvas and chrome leave the tab order once covered */
+.zmap > canvas, .zmap > .zmap-tools { transition: visibility 0s; }
+.zmap.geo > :not(.zglobe) { visibility: hidden; transition: visibility 0s 0.25s; }
+@media (prefers-reduced-motion: reduce) { .zmap .zglobe, .zmap .zglobe.on, .zmap.geo > :not(.zglobe) { transition: none; } }
+.zmap .zglobe-map { position: absolute; inset: 0; touch-action: none; }
+.zmap .zglobe .zmap-tools { z-index: 3; }
+.zmap .zglobe-note { position: absolute; left: calc(var(--zi-left, 0px) + 10px); top: calc(var(--zi-top, 0px) + 10px); z-index: 3; color: var(--muted); max-width: 50%; }
+.zmap button.zglobe-pin { display: flex; gap: 6px; align-items: center; border-radius: 12px; white-space: nowrap; }
+.zmap .maplibregl-ctrl-bottom-right { right: var(--zi-right, 0px); bottom: var(--zi-bottom, 0px); }
+.zglobe-pin b { min-width: 1.4em; border-radius: 8px; background: var(--muted); color: var(--bg); }
+.zglobe-pin[data-worst='piloting'] b { background: var(--accent); }
+.zglobe-pin[data-worst='estop'] { border-color: var(--danger); }
+.zglobe-pin[data-worst='estop'] b { background: var(--danger); }
+.zglobe-pin[data-worst='warning'] { border-color: var(--warn); }
+.zglobe-pin[data-worst='warning'] b { background: var(--warn); }
+.zglobe-pin[data-worst='offline'] { opacity: 0.6; }
+.zmap .maplibregl-ctrl-attrib { background: var(--surface); color: var(--muted); font-size: 11px; }
+.zmap .maplibregl-ctrl-attrib a { color: var(--muted); }
+/* [cheesecake] sparse static stars: a background, so nothing to animate */
+.zmap .zglobe {
+  --star: color-mix(in srgb, var(--muted) 55%, transparent);
+  background:
+    radial-gradient(1px 1px at 37px 61px, var(--star) 60%, transparent) 0 0 / 397px 331px,
+    radial-gradient(1px 1px at 211px 23px, var(--star) 60%, transparent) 0 0 / 283px 419px,
+    radial-gradient(1px 1px at 149px 197px, var(--star) 60%, transparent) 0 0 / 457px 263px,
+    radial-gradient(1.5px 1.5px at 283px 311px, var(--star) 60%, transparent) 0 0 / 521px 487px,
+    var(--bg);
+}
+.zmap .zglobe-rim { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--muted) 40%, transparent), 0 0 18px 2px color-mix(in srgb, var(--muted) 14%, transparent); }
+.zmap .zglobe-rim[hidden] { display: none; }
+.zmap .zglobe .zmap-tools button { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; }
+.zmap .zglobe .zmap-tools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.zmap .zglobe .zmap-tools button[hidden] { display: none; }

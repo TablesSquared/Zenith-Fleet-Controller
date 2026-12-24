@@ -2,7 +2,7 @@ __pycache__/
 *.egg-info/
 .venv/
 node_modules/
-ui/dist/
+dist/
 .zfleet/
 *.local.yaml
 .pytest_cache/
