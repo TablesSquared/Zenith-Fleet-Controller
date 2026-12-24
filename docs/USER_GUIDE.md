@@ -222,6 +222,8 @@ zfleet new --id cam1 --mode webcam --router 192.168.1.10
 zfleet new --id bot2 --mode both   --router 192.168.1.10 --camera webcam:0
 ```
 
+The driver is ROS 2 unless you add `--driver basic` (motors on a Raspberry Pi or Arduino) or `--driver sim`.
+
 [`configs/template.yaml`](../configs/template.yaml) explains every setting. `robot.image` sets the picture: a
 built-in name, or your own PNG, WebP, JPEG or SVG file up to 512 KB. `robot.image_top` is the view from above on
 the map.
