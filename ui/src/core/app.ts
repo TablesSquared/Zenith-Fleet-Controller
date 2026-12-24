@@ -133,7 +133,7 @@ export function createApp(createMap: (api: Omit<Api, 'map'>) => { api: MapApi; p
   drive.speed = speed.get();
   speed.subscribe((v) => { drive.speed = v; settings.set('speed', v); });
   const input = new Input({ drive, pad, feel, bindings: () => controls.bindings.get(), switches: () => controls.switches.get(), run, wheel: () => !!wheel.open.get() });
-  const strip = store(0);                                  // [cheesecake] bumped to show the tab strip
+  const strip = store({ focus: false });                   // [cheesecake] set to show the tab strip
   const fleet = store<boolean | null>(null);               // [cheesecake] null = open when more than 3 robots
   const details = store<string | null>(null);              // [cheesecake] robot shown in the inspector card
   const fleetOpen = () => fleet.get() ?? net.robots.get().size > 3;
@@ -162,12 +162,12 @@ export function createApp(createMap: (api: Omit<Api, 'map'>) => { api: MapApi; p
     else if (action === 'wheelActivate') wheel.ui.activate();
     else if (action === 'wheelClose') wheel.close(true);
     else if (tabNo) {
-      strip.set(strip.get() + 1);
+      strip.set({ focus: false });
       wheel.close(false);
       const id = [OVERVIEW, ...tabState.get().order.filter((x) => net.robots.get().has(x))][Number(tabNo) - 1];
       if (id) api.tabs.open(id);
     } else if (action === 'stopAll') api.stopAll();
-    else if (action === 'strip') strip.set(strip.get() + 1);
+    else if (action === 'strip') strip.set({ focus: true });
     else if (action === 'fleet') { api.tabs.open(OVERVIEW); fleet.set(!fleetOpen()); }
     else if (action === 'estop') {
       const ids = targets().length ? targets() : active.get() !== OVERVIEW ? [active.get()] : [...selection.get()];

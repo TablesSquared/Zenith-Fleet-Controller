@@ -36,7 +36,7 @@ const shot = async (name) => { const path = join(shots, `${name}.png`); writeFil
 const wheel = async (dy, x = 640, y = 360) => { await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: dy }); await sleep(40); };
 const key = async (k) => { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, text: k }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k }); };
 const GEO = "!!document.querySelector('.zmap.geo')";
-const click = (label) => value(`[...document.querySelectorAll('.zglobe button')].find(b=>b.textContent===${JSON.stringify(label)}).click()`);
+const click = (label) => value(`[...document.querySelectorAll('.zglobe button')].find(b=>b.getAttribute('aria-label')===${JSON.stringify(label)}).click()`);
 const external = () => requests.filter((u) => /^https?:/.test(u) && !u.startsWith(origin));
 const heavy = () => requests.filter((u) => /maplibre|world-atlas|countries-50m|\/globe\/index/.test(u)).length;
 const pin = () => value("(()=>{const r=document.querySelector('.zglobe-pin[aria-label^=\"lab\"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");

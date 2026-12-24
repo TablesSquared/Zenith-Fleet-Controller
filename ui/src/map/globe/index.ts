@@ -5,8 +5,9 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import coastUrl from 'world-atlas/countries-50m.json?url';
 import type { Geo, MapView, StatusLevel } from '../../api';
 import type { Colors } from '../core';
-import { extensions, pickAt, watchExtensions, type GlobeExtension } from './hooks';
-import { bearingAt, EXIT_SCALE, geoToMetric, metricToGeo, zoomFor } from './project';
+import { extensions, pickAt, watchExtensions, type GlobeExtension, type GlobeModule, type GlobeModuleHost } from './hooks';
+import { setWorld, worldState, type WorldState } from './station';
+import { bearingAt, discRadius, EXIT_SCALE, geoToMetric, metricToGeo, outerZoom, sphereRadius, zoomFor } from './project';
 import { streetStyle, type Palette } from './style';
 import { topoFeatures } from './topo';
 import './globe.css';
@@ -16,6 +17,7 @@ export interface GlobeHost {
   colors(): Colors;
   sites(): Site[];
   notPlaced(): string[];
+  piloting(): boolean;
   streets: boolean;
   streetsUrl: string;
   zoom(factor: number, sx: number, sy: number): void;
@@ -38,7 +40,34 @@ export interface Globe {
   dispose(): void;
 }
 
-const NEAR_M = 1000, FLY_MS = 350;
+const NEAR_M = 1000, FLY_MS = 350, SPIN = 1.5; // [cheesecake] deg/s, until the globe is touched
+// [cheesecake] lazy: nothing of it loads until asked; no folder, no button
+const modules = import.meta.glob<{ mount(host: GlobeModuleHost): GlobeModule }>('../../world/index.ts');
+const loadWorld = Object.values(modules)[0] as (typeof modules)[string] | undefined;
+const ICONS = {
+  streets: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zm0 0v14m6-12v14',
+  robots: 'M12 2v4m0 12v4M2 12h4m12 0h4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
+  world: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
+};
+function icon(path: string): SVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(svg.namespaceURI, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  p.setAttribute('d', path);
+  svg.append(p);
+  return svg;
+}
+// [cheesecake] 30 degree graticule
+const graticule = () => ({
+  type: 'Feature' as const, properties: {},
+  geometry: {
+    type: 'MultiLineString' as const,
+    coordinates: [
+      ...Array.from({ length: 12 }, (_, i) => Array.from({ length: 33 }, (_, k) => [i * 30 - 180, k * 5 - 80])),
+      ...Array.from({ length: 5 }, (_, i) => Array.from({ length: 73 }, (_, k) => [k * 5 - 180, i * 30 - 60])),
+    ],
+  },
+});
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // [cheesecake] css colour, optionally blended over another (opaque, so road joins do not dot)
@@ -56,7 +85,13 @@ function rgb(css: string, over = css, k = 1): string {
 export async function createGlobe(root: HTMLElement, host: GlobeHost): Promise<Globe> {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('WebGL 2 is not available');
   gl.setWorkerUrl(workerUrl);
-  const coast = topoFeatures(await (await fetch(coastUrl)).json(), 'countries');
+  const topo = await (await fetch(coastUrl)).json();
+  const countries = topoFeatures(topo, 'countries'), land = topoFeatures(topo, 'land');
+  // [cheesecake] the offline globe has its own tones: it must read as a sphere, coast above borders
+  const tones = () => {
+    const c = host.colors(), sea = rgb(c.muted, c['map-unknown'], 0.07);
+    return { sea, land: rgb(c.muted, c['map-free'], 0.07), coast: rgb(c.text, c['map-free'], 0.5), border: rgb(c.muted, c['map-free'], 0.16), grid: rgb(c.muted, sea, 0.16) };
+  };
   const palette = (): Palette => {
     const c = host.colors();
     return { land: rgb(c['map-free']), water: rgb(c['map-unknown']), road: rgb(c.muted, c['map-free'], 0.45), major: rgb(c.muted, c['map-free'], 0.75), motorway: rgb(c.text, c['map-free'], 0.7), building: rgb(c.text, c['map-free'], 0.04), border: rgb(c.muted, c['map-free'], 0.35), text: rgb(c.muted), halo: rgb(c.bg) };
@@ -73,7 +108,10 @@ export async function createGlobe(root: HTMLElement, host: GlobeHost): Promise<G
   el.append(box, tools, note);
   root.append(el);
 
-  const p = palette();
+  const t = tones();
+  const rim = document.createElement('div');
+  rim.className = 'zglobe-rim';
+  el.insertBefore(rim, box);
   let map: gl.Map;
   try {
     map = new gl.Map({
@@ -81,11 +119,13 @@ export async function createGlobe(root: HTMLElement, host: GlobeHost): Promise<G
       dragRotate: false, scrollZoom: false, boxZoom: false, doubleClickZoom: false, touchZoomRotate: false, touchPitch: false, keyboard: false, pitchWithRotate: false,
       style: {
         version: 8, projection: { type: 'globe' },
-        sources: { coast: { type: 'geojson', data: coast } },
+        sources: { countries: { type: 'geojson', data: countries }, coast: { type: 'geojson', data: land }, graticule: { type: 'geojson', data: graticule() } },
         layers: [
-          { id: 'sea', type: 'background', paint: { 'background-color': p.water } },
-          { id: 'land', type: 'fill', source: 'coast', paint: { 'fill-color': p.land } },
-          { id: 'shore', type: 'line', source: 'coast', paint: { 'line-color': p.major, 'line-width': 0.7 } },
+          { id: 'sea', type: 'background', paint: { 'background-color': t.sea } },
+          { id: 'graticule', type: 'line', source: 'graticule', paint: { 'line-color': t.grid, 'line-width': 0.5 } },
+          { id: 'land', type: 'fill', source: 'countries', paint: { 'fill-color': t.land } },
+          { id: 'border', type: 'line', source: 'countries', paint: { 'line-color': t.border, 'line-width': 0.5 } },
+          { id: 'shore', type: 'line', source: 'coast', paint: { 'line-color': t.coast, 'line-width': 0.8 } },
         ],
       },
     });
@@ -100,27 +140,80 @@ export async function createGlobe(root: HTMLElement, host: GlobeHost): Promise<G
   let streets = host.streets, styleLoad = 0, loadedTile = false, errors = 0, watchdog = 0;
   const pins = new Map<string, gl.Marker>();
 
-  const button = (text: string, label: string, click: () => void) => {
+  const button = (face: string | SVGElement, name: string, tip: string, click: () => void) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = text;
-    b.title = label;
-    b.setAttribute('aria-label', label);
+    b.append(face);
+    b.title = tip;
+    b.setAttribute('aria-label', name);
     b.addEventListener('click', click);
     tools.append(b);
     return b;
   };
   const size = () => [el.clientWidth / 2, el.clientHeight / 2] as const;
   if (matchMedia('(pointer: coarse)').matches) {
-    button('−', 'Zoom out', () => host.zoom(1 / 1.5, ...size()));
-    button('+', 'Zoom in', () => host.zoom(1.5, ...size()));
+    button('−', 'Zoom out', 'Zoom out', () => host.zoom(1 / 1.5, ...size()));
+    button('+', 'Zoom in', 'Zoom in', () => host.zoom(1.5, ...size()));
   }
-  const streetBtn = button('Streets', 'Load street map (the tile server sees which area is on screen)', () => {
+  const streetBtn = button(icon(ICONS.streets), 'Streets', 'Streets (the tile server sees which area is on screen)', () => {
     streets = !streets;
     host.saveStreets(streets);
     void applyStreets();
   });
-  button('Back to robots', 'Back to robots', () => host.back());
+  button(icon(ICONS.robots), 'Back to robots', 'Back to robots', () => host.back());
+
+  let world: GlobeModule | null = null, mounting: Promise<GlobeModule | null> | null = null, disposed = false;
+  const running = () => active && !host.piloting();
+  const mountWorld = (worldButton: HTMLButtonElement, state: WorldState | null) => (mounting ??= loadWorld!().then((m) => {
+    if (disposed) return null;
+    world = m.mount({ map, root: el, button: worldButton, colors: host.colors, turnOff: state ? () => setWorld(false) : undefined });
+    world.running(running());
+    return world;
+  }).catch((e) => { mounting = null; console.warn('world', e); host.warn('World layers failed to load'); return null; }));
+  if (loadWorld) {
+    const b = button(icon(ICONS.world), 'World', 'World layers', () => void press());
+    b.setAttribute('aria-expanded', 'false');
+    b.hidden = true; // [cheesecake] until the station says it exists
+    const absent = (s: WorldState | null) => (b.hidden = s === 'disabled' || s === 'missing');
+    const press = async () => {
+      const state = await worldState();
+      if (absent(state) || disposed) return;
+      if (state === 'off' && !(await setWorld(true))) return host.warn('World could not be started');
+      const w = await mountWorld(b, state);
+      if (state === 'off') w?.resume();
+      w?.toggle();
+    };
+    void worldState().then((state) => {
+      let on = false;
+      try { on = !!JSON.parse(localStorage.getItem('zf.world') ?? '[]').length; } catch { /* [cheesecake] nothing remembered */ }
+      if (!absent(state) && state !== 'off' && on && !disposed) void mountWorld(b, state); // [cheesecake] layers left on last time
+    });
+  }
+
+  // [cheesecake] rim around the planet, and a slow turn until someone touches it
+  const size3 = () => [el.clientWidth, el.clientHeight] as const;
+  const outer = () => outerZoom(...size3(), map.getCenter().lat);
+  function drawRim() {
+    const [w, h] = size3(), r = discRadius(sphereRadius(map.getZoom(), map.getCenter().lat), h);
+    rim.hidden = !(r > 0) || 2 * r > Math.hypot(w, h);
+    if (rim.hidden) return;
+    rim.style.width = rim.style.height = `${2 * r}px`;
+  }
+  map.on('move', drawRim);
+  map.on('resize', drawRim);
+  let touched = false, spin = 0, spunAt = 0;
+  const stopSpin = () => { touched = true; cancelAnimationFrame(spin); spin = 0; };
+  function turn(now: number) {
+    if (!active || touched) { spin = 0; return; }
+    if (spunAt) { const at = map.getCenter(); map.jumpTo({ center: [at.lng + (SPIN * Math.min(100, now - spunAt)) / 1000, at.lat] }); }
+    spunAt = now;
+    spin = requestAnimationFrame(turn);
+  }
+  const maybeSpin = () => {
+    if (!spin && !touched && active && !reduced() && map.getZoom() <= outer() + 0.05) { spunAt = 0; spin = requestAnimationFrame(turn); }
+  };
+  el.addEventListener('pointerdown', stopSpin, true);
+  el.addEventListener('keydown', stopSpin, true);
 
   // [cheesecake] streets: nothing is requested until switched on
   function removeStreets() {
@@ -171,6 +264,7 @@ export async function createGlobe(root: HTMLElement, host: GlobeHost): Promise<G
   };
 
   function refresh() {
+    world?.running(running());
     const sites = host.sites();
     for (const [key, pin] of pins) if (!sites.some((s) => s.frame === key)) { pin.remove(); pins.delete(key); }
     for (const s of sites) {
@@ -204,8 +298,10 @@ export async function createGlobe(root: HTMLElement, host: GlobeHost): Promise<G
     const site = nearest()?.s;
     const hand = zoomFor(2, site?.geo.lat ?? 0), z = map.getZoom();
     const rate = Math.min(3, Math.max(1, 1 + (hand - z) / 3)); // [cheesecake] faster far out, 1:1 at hand-over
-    const zoom = Math.min(19, Math.max(0.5, z + Math.log2(factor) * rate));
+    const zoom = Math.min(19, Math.max(outer(), z + Math.log2(factor) * rate));
+    if (factor > 1) stopSpin();
     map.easeTo({ zoom, duration: 0, ...(z > 4 && { around: map.unproject([sx, sy]) }) });
+    maybeSpin();
     const near = nearest();
     if (!near) return;
     const cam = metricToGeo({ x: 0, y: 0, scale: 2 }, near.s.geo);
@@ -260,6 +356,8 @@ export async function createGlobe(root: HTMLElement, host: GlobeHost): Promise<G
       root.classList.add('geo');
       el.classList.add('on');
       refresh();
+      drawRim();
+      maybeSpin();
       if (streets && !map.getStyle().layers.some((l) => l.id.startsWith('st-'))) void applyStreets();
     },
     leave() {
@@ -270,6 +368,9 @@ export async function createGlobe(root: HTMLElement, host: GlobeHost): Promise<G
       clearTimeout(watchdog);
       root.classList.remove('geo');
       el.classList.remove('on');
+      cancelAnimationFrame(spin);
+      spin = 0;
+      world?.running(false);
     },
     zoomBy,
     pan(dx, dy) { flight++; map.panBy([dx, dy], { duration: 0 }); },
@@ -283,16 +384,22 @@ export async function createGlobe(root: HTMLElement, host: GlobeHost): Promise<G
     },
     refresh,
     theme() {
-      const c = palette();
-      map.setPaintProperty('sea', 'background-color', c.water);
+      const c = tones();
+      map.setPaintProperty('sea', 'background-color', c.sea);
+      map.setPaintProperty('graticule', 'line-color', c.grid);
       map.setPaintProperty('land', 'fill-color', c.land);
-      map.setPaintProperty('shore', 'line-color', c.major);
+      map.setPaintProperty('border', 'line-color', c.border);
+      map.setPaintProperty('shore', 'line-color', c.coast);
+      world?.theme();
       if (streets && active) void applyStreets();
       else removeStreets();
     },
     resize() { map.resize(); },
     dispose() {
       active = false;
+      disposed = true;
+      world?.dispose();
+      cancelAnimationFrame(spin);
       clearTimeout(watchdog);
       styleLoad++;
       unwatch();

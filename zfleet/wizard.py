@@ -19,7 +19,7 @@ from pathlib import Path
 
 import yaml
 
-from . import config
+from . import config, plugins
 from .api import REGISTRY
 from .protocol import ROBOT_ID
 
@@ -198,7 +198,7 @@ def build(args, ask=False, found=None):
 
 
 def new(args) -> int:
-    if not hasattr(args, "yes"):  # [cheesecake] the CLI passes the flags through as a plain list
+    if not hasattr(args, "yes"):  # [cheesecake] a namespace carrying the flags as a plain list
         args = add_arguments(argparse.ArgumentParser(prog="zfleet new")).parse_args(getattr(args, "args", []))
     ask = not args.yes and sys.stdin is not None and sys.stdin.isatty()
     found = None
@@ -226,7 +226,7 @@ def new(args) -> int:
 
 # [cheesecake] ---- check ----
 
-def load_parts(folder="plugins/agent"):
+def load_parts(folder=None):
     """Register built-ins and drop-ins so their keys can be validated. Returns problems."""
     problems = []
     for name in ("cameras", "drivers.ros2", "drivers.sim", "modules.video", "modules.telemetry", "modules.slam"):
@@ -234,17 +234,8 @@ def load_parts(folder="plugins/agent"):
             importlib.import_module("." + name, __package__)
         except ImportError as e:
             problems.append(f"built-in {name} not loaded: {e}")
-    for path in sorted(Path(folder).glob("*.py")):
-        key = f"zfleet_plugin_{path.stem}"
-        if key in sys.modules:
-            continue
-        try:
-            spec = importlib.util.spec_from_file_location(key, path)
-            sys.modules[key] = mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-        except Exception as e:
-            sys.modules.pop(key, None)
-            problems.append(f"plugin {path} failed to load: {e}. Fix or remove it.")
+    for path in [Path(folder)] if folder else plugins.folders():
+        problems += plugins.load_folder(path)
     return problems
 
 
@@ -256,10 +247,16 @@ def static_problems(cfg):
     """(problem, fix) pairs that the loader does not catch."""
     out = []
     drv, video = cfg["driver"], cfg["video"]
+    robot = cfg["robot"]
+    for key, top in (("image", False), ("image_top", True)):
+        error = config.image_data(robot.get(key), top)[3]
+        if error:
+            out.append((f"robot.{key}: {error}", "use a built-in name or a PNG, WebP, JPEG or SVG up to 512 KB"))
+    ros_problems = len(out)
     if drv.get("type") == "ros2":
         from .drivers.ros2 import problems, sections
         out += [(p, "see configs/template.yaml") for p in problems(drv)]
-        if not out:
+        if len(out) == ros_problems:
             parts = sections(drv)
             if cfg["slam"].get("enabled") and "map" not in parts:
                 out.append(("slam is enabled but driver.map has no topic", "set driver.map.topic"))

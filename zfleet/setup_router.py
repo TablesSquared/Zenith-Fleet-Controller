@@ -52,7 +52,7 @@ def _asset(repo, target_triplet, platform_name):
 
 
 def _download(item, expected, folder):
-    path = Path(folder) / item["name"]
+    path = Path(folder) / Path(item["name"]).name  # [cheesecake] the name comes from the network
     req = urllib.request.Request(item["browser_download_url"], headers={"User-Agent": "zfleet-setup"})
     digest = hashlib.sha256()
     with urllib.request.urlopen(req, timeout=120) as response, path.open("wb") as out:
@@ -63,7 +63,7 @@ def _download(item, expected, folder):
             digest.update(chunk)
             out.write(chunk)
     if digest.hexdigest().lower() != expected.lower():
-        path.unlink(missing_ok=True)
+        path.unlink()
         raise RuntimeError("SHA-256 mismatch for " + item["name"])
     return path
 
@@ -98,8 +98,12 @@ def install(destination=None):
             _safe_extract(archive, out)
             for file in out.rglob("*"):
                 if file.is_file():
-                    relative = file.relative_to(out)
-                    dest = root / relative
+                    dest = root / file.relative_to(out)
                     dest.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(str(file), str(dest))
+                    if file.name.startswith("zenohd"):
+                        file.chmod(0o755)  # [cheesecake] zipfile drops the executable bit
+                    try:
+                        os.replace(str(file), str(dest))  # [cheesecake] never leaves half a binary
+                    except OSError as exc:
+                        raise RuntimeError("cannot replace %s; stop the station first (%s)" % (dest, exc))
     return 0

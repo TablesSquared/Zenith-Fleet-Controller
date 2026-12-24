@@ -1,0 +1,65 @@
+// [cheesecake] against the real zfleet-world
+export async function run({ value, sleep, until, shot, press, wheel, report, rows, toggle, search, choose, card, world, openPanel, requests, frames, GEO }) {
+  await openPanel();
+  report('rowsOff', await rows());
+  await toggle('Satellites', 'Cameras', 'Aircraft', 'Rain radar', 'Earthquakes', 'Fires');
+  await sleep(15000);
+  report('rows', await rows());
+  await shot('globe-satellites');
+  await value("document.querySelector('.zglobe button[aria-label=World]').click()");
+  const found = await search('ISS');
+  report('searchISS', found);
+  await value("document.querySelector('.zglobe button[aria-label=World]').click()");
+  await search('');
+  await toggle('Satellites', 'Earthquakes', 'Fires', 'Cameras');
+  // [cheesecake] Singapore with streets and cameras
+  await toggle('Aircraft', 'Rain radar', 'Cameras');
+  await value("document.querySelector('.zglobe button[aria-label=Streets]').click()");
+  for (let i = 0; i < 9; i++) await wheel(-150);
+  await sleep(14000);
+  report('stillGlobe', await value(GEO));
+  report('rowsNear', await rows());
+  report('attribution', await value("document.querySelector('.zworld-credit').textContent"));
+  report('labels', await value("[...document.querySelectorAll('.zworld-labels span')].map(s=>s.textContent)"));
+  await shot('singapore-cameras');
+  report('searchCamera', (await search('Singapore camera')).length);
+  await choose();
+  await until('picture', "!!document.querySelector('.zworld-card img')?.naturalWidth", 20000);
+  report('pictureWidth', await value("document.querySelector('.zworld-card img')?.naturalWidth"));
+  await shot('camera-card');
+  // [cheesecake] regional view over Singapore: a real aircraft
+  await value("document.querySelector('.zworld-close')?.click()");
+  await toggle('Cameras', 'Aircraft', 'Rain radar');
+  await search('');
+  for (let i = 0; i < 3; i++) await wheel(150);
+  await sleep(14000);
+  report('rowsRegion', await rows());
+  let planes = [];
+  for (const q of ['9v-', 'sia', 'tgw', '9m-', 'pk-']) if ((planes = await search(q)).length) break;
+  report('searchPlanes', planes.length);
+  await choose();
+  await sleep(2500);
+  await search('');
+  const at = await value("(()=>{const r=document.querySelector('.zworld-labels span')?.getBoundingClientRect();return r&&[r.left-10,r.top+r.height/2]})()");
+  await value("document.querySelector('.zworld-close')?.click()");
+  report('chosenAt', at);
+  if (at) await press(...at);
+  report('clickPicks', (await card())?.split('\n').slice(1, 6));
+  await value("[...document.querySelectorAll('.zworld-card button')].find(b=>b.textContent==='Follow')?.click()");
+  await sleep(25000);
+  report('aircraftCard', await card());
+  await shot('aircraft-selected');
+  await value('dev.piloted.set(new Set(["a1"]))');
+  await sleep(1500);
+  let before = frames.length;
+  await sleep(6000);
+  report('piloting', { card: await card(), framesSentIn6s: frames.length - before });
+  await value('dev.piloted.set(new Set())');
+  await sleep(2000);
+  report('afterRelease', await rows());
+  await value("dev.active.set('a1'); 0");
+  await sleep(1500);
+  before = frames.length;
+  await sleep(6000);
+  report('metric', { geo: await value(GEO), framesSentIn6s: frames.length - before });
+}

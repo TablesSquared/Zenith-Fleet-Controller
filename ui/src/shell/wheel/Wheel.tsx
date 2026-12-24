@@ -3,7 +3,7 @@ import type { App } from '../../core/app';
 import { inputName } from '../../core/bindings';
 import { useLive } from '../../core/hooks';
 import { layout } from '../../core/names';
-import { onFrame, robotScreen } from '../../map';
+import { hideName, onFrame, robotScreen } from '../../map';
 import { Icon } from '../Icon';
 import { RobotImage } from '../RobotImage';
 import { places } from './actions';
@@ -30,6 +30,7 @@ function Ring({ app, id }: { app: App; id: string }) {
   useEffect(() => {
     const el = box.current!;
     const before = document.activeElement as HTMLElement | null;
+    const byKey = !!before?.matches(':focus-visible'); // [cheesecake] a mouse click must not get focus back, it would pin the tab strip
     el.focus();
     // [cheesecake] stay on the robot while the map glides or it moves
     const place = () => {
@@ -52,7 +53,8 @@ function Ring({ app, id }: { app: App; id: string }) {
     return () => {
       off();
       removeEventListener('resize', place);
-      if (before?.isConnected) before.focus({ preventScroll: true });
+      if (byKey && before?.isConnected) before.focus({ preventScroll: true });
+      else before?.blur();
     };
   }, [id, wheel]);
 
@@ -107,6 +109,7 @@ function Ring({ app, id }: { app: App; id: string }) {
 
 export function WheelLayer({ app }: { app: App }) {
   const id = useLive(() => app.wheel.open.get(), [app.wheel.open]);
+  useEffect(() => hideName(id), [id]);
   // [cheesecake] only a click on the map opens it; other selection changes do not
   useEffect(() => {
     let was: ReadonlySet<string> | null = null;

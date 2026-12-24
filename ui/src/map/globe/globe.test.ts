@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addGlobeExtension, pickAt } from './hooks';
-import { bearingAt, EXIT_SCALE, geoToMetric, metricToGeo } from './project';
+import { bearingAt, EXIT_SCALE, geoToMetric, metricToGeo, discRadius, outerZoom, sphereRadius } from './project';
 import { streetStyle } from './style';
 import { topoFeatures } from './topo';
 
@@ -76,4 +76,10 @@ describe('topojson', () => {
     const fc = topoFeatures({ transform: { scale: [1, 1], translate: [10, 0] }, arcs: [[[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 1]]], objects: { a: { geometries: [{ type: 'Polygon', arcs: [[0, -2]] }] } } }, 'a');
     expect((fc.features[0].geometry as any).coordinates).toEqual([[[10, 0], [11, 0], [11, 1], [10, 0]]]);
   });
+});
+
+it('sizes the outermost globe to three quarters of the smaller side', () => {
+  for (const [w, h, lat] of [[1280, 800, 0], [500, 900, 50]]) {
+    expect(2 * discRadius(sphereRadius(outerZoom(w, h, lat), lat), h)).toBeCloseTo(0.75 * Math.min(w, h), 6);
+  }
 });

@@ -1,3 +1,4 @@
+import threading
 import time
 
 from zfleet.api import Pose
@@ -36,4 +37,23 @@ def test_sim_astar_goal_reaches_destination():
         assert sim.nav == "succeeded"
         assert abs(sim.x - 2.0) < 0.2
     finally:
+        sim.stop()
+
+
+def test_a_slow_listener_does_not_delay_halt():
+    entered, release = threading.Event(), threading.Event()
+
+    class Slow(Ctx):
+        def emit(self, topic, value):
+            entered.set()
+            release.wait(3)
+    sim = SimDriver({}, Slow())
+    sim.start()
+    try:
+        assert entered.wait(2)
+        began = time.perf_counter()
+        sim.halt()
+        assert time.perf_counter() - began < 0.1
+    finally:
+        release.set()
         sim.stop()

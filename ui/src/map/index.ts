@@ -21,12 +21,14 @@ export interface MapExtras {
   setInsets(insets: Insets): void;                              // px covered by floating cards
   goTo(robotId: string, done?: (sent: boolean) => void): boolean; // goal mode; false = robot cannot take goals
   robotScreen(robotId: string): { x: number; y: number; r: number } | null; // drawn (interpolated) position
+  hideName(robotId: string | null): void;                                     // while a menu covers it
   onFrame(fn: () => void): () => void;                          // after every drawn frame
 }
 let current: MapExtras | null = null;
 export const setInsets: MapExtras['setInsets'] = (insets) => current?.setInsets(insets);
 export const goTo: MapExtras['goTo'] = (id, done) => current?.goTo(id, done) ?? false;
 export const robotScreen: MapExtras['robotScreen'] = (id) => current?.robotScreen(id) ?? null;
+export const hideName: MapExtras['hideName'] = (id) => current?.hideName(id);
 export const onFrame: MapExtras['onFrame'] = (fn) => current?.onFrame(fn) ?? (() => {});
 
 export function createMap(base: BaseApi): { api: MapApi; panel: Panel } {
@@ -110,7 +112,7 @@ export function createMap(base: BaseApi): { api: MapApi; panel: Panel } {
     const bw = Math.round(w * ratio), bh = Math.round(h * ratio);
     if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
     const grid = core.tiles.current, gm = grid?.meta;
-    if (auto.due(core.size, gm ? `${gm.epoch} ${gm.width}x${gm.height} ${gm.origin.x},${gm.origin.y},${gm.origin.yaw}` : '', placed().map((p) => p.id))) core.view = fitView() ?? core.view;
+    if (auto.due(core.size, gm ? `${gm.epoch} ${gm.width}x${gm.height} ${gm.origin.x},${gm.origin.y},${gm.origin.yaw} ${grid!.known?.map((c) => Math.round(c * gm.resolution))}` : '', placed().map((p) => p.id))) core.view = fitView() ?? core.view;
     let busy = step(now, last ? Math.min(now - last, 50) : 16);
     const ctx = canvas.getContext('2d')!;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -262,6 +264,7 @@ export function createMap(base: BaseApi): { api: MapApi; panel: Panel } {
         const { createGlobe } = await import('./globe');
         const made = await createGlobe(into, {
           colors: () => core.colors, sites, notPlaced,
+          piloting: () => base.piloted.get().size > 0,
           streets: base.settings.get('map.streets', false),
           streetsUrl: base.settings.get('map.streetsUrl', STREETS_URL),
           zoom: (factor, sx, sy) => zoomTo(sx, sy, factor),
@@ -335,7 +338,7 @@ export function createMap(base: BaseApi): { api: MapApi; panel: Panel } {
   core.follow.subscribe((id) => { if (id) auto.stop(); core.invalidate(); });
   base.robots.subscribe(onRobots);
   base.selection.subscribe((sel) => { core.plan = null; if (core.goalFor && !sel.has(core.goalFor.id)) core.goalFor.end(false); syncSubscriptions(); core.invalidate(); });
-  base.piloted.subscribe(() => core.invalidate());
+  base.piloted.subscribe(() => { if (inGeo) globe?.refresh(); core.invalidate(); });
   base.tabs.active.subscribe((tab) => {
     leaveGlobe();
     const f = frameOf(tab);
@@ -401,7 +404,7 @@ export function createMap(base: BaseApi): { api: MapApi; panel: Panel } {
 
   const readColors = () => {
     const style = getComputedStyle(document.documentElement);
-    const names = ['bg', 'surface', 'line', 'text', 'muted', 'accent', 'warn', 'danger', 'map-free', 'map-wall', 'map-unknown'] as const;
+    const names = ['bg', 'surface', 'raised', 'line', 'text', 'muted', 'accent', 'warn', 'danger', 'map-free', 'map-wall', 'map-unknown'] as const;
     core.colors = Object.fromEntries(names.map((n) => [n, style.getPropertyValue(`--${n}`).trim()])) as unknown as Colors;
     core.invalidate();
     globe?.theme();
@@ -494,6 +497,7 @@ export function createMap(base: BaseApi): { api: MapApi; panel: Panel } {
       core.invalidate();
       return true;
     },
+    hideName(id) { core.unlabelled = id; core.invalidate(); },
     robotScreen(id) {
       const p = core.pose(id, performance.now()), r = base.robots.get().get(id);
       if (!p || !r || (core.frame.get() !== null && r.info?.map_frame !== core.frame.get())) return null;

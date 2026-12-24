@@ -8,7 +8,7 @@ export type BaseApi = Omit<Api, 'map'>;
 export const STALE_MS = 1000;
 
 export interface Colors {
-  bg: string; surface: string; line: string; text: string; muted: string; accent: string; warn: string; danger: string;
+  bg: string; surface: string; line: string; raised: string; text: string; muted: string; accent: string; warn: string; danger: string;
   'map-free': string; 'map-wall': string; 'map-unknown': string;
 }
 export interface Goal { x: number; y: number; yaw: number | null }
@@ -31,6 +31,7 @@ export interface Core {
   scans: Map<string, { points: Float32Array; at: number }>;
   sent: Map<string, { points: Goal[]; at: number }>;
   plan: Plan | null;
+  unlabelled?: string | null; // [cheesecake] its name is hidden under a menu
   goalFor: { id: string; end(sent: boolean): void } | null; // [cheesecake] wheel "Go to"
   hidden: Set<string>;
   invalidate(): void;

@@ -110,6 +110,15 @@ describe('wheel keys', () => {
     expect(run.mock.calls.flat()).toEqual(['stopAll', 'wheelNext', 'wheelPrev', 'wheelClose']);
     expect(press('Enter', true)).toBe(false);
   });
+  it('gamepad picks in the wheel and STOP ALL still works', () => {
+    const run = vi.fn();
+    const down = new Set<number>();
+    const pad = () => ({ mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.has(i) })) });
+    const set = effective(defaultProfile(), ACTIONS);
+    const input = new Input({ drive: {} as never, run, wheel: () => true, bindings: () => set, pad, feel: () => ({ dead: 0.1, curve: 1 }), switches: () => ({ keys: true, pad: true, stick: true }) });
+    for (const i of [13, 0, 1, 5]) { down.add(i); input.poll(); down.clear(); input.poll(); }
+    expect(run.mock.calls.flat()).toEqual(['wheelNext', 'wheelActivate', 'stopAll']);
+  });
   it('closed: letters are the normal table again', () => {
     const { run, drive, press } = keys(false);
     press('KeyF'); press('KeyW'); press('Enter');

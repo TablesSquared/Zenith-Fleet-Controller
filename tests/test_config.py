@@ -69,3 +69,21 @@ def test_builtin_ros_video_loaders_are_lazy_and_dropins_load_once(tmp_path):
     assert first is second
     assert name in REGISTRY["driver"]
     assert "ros2" in REGISTRY["driver"] and "video" in REGISTRY["module"]
+
+
+@pytest.mark.parametrize("cfg", [
+    {"safety": {"deadman_s": float("nan")}}, {"safety": {"lease_s": float("nan")}},
+    {"safety": {"deadman_s": float("inf")}}, {"safety": {"deadman_s": True}},
+    {"robot": {"footprint_radius": float("nan")}}, {"limits": {"vx": float("nan")}},
+])
+def test_values_that_would_disable_a_safety_timer_are_refused(cfg):
+    with pytest.raises(ConfigError):
+        validate(cfg)
+
+
+def test_raw_zenoh_settings_reach_the_session_config(monkeypatch):
+    from zfleet.agent import Agent
+    config = Agent({"zenoh": {"transport/link/tx/lease": 1234}})._zenoh_config()
+    assert config.get_json("transport/link/tx/lease") == "1234"
+    with pytest.raises(Exception):
+        Agent({"zenoh": {"no/such/key": 1}}).run()

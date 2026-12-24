@@ -32,7 +32,8 @@ async function tiles() {
 }
 
 // [cheesecake] public landmarks used as made-up sites
-const lab: Geo = { lat: 1.283, lng: 103.86, heading: 60 };
+const at = new URLSearchParams(location.search); // [cheesecake] ?lat=&lng= moves the lab for checks elsewhere
+const lab: Geo = { lat: Number(at.get('lat') ?? 1.283), lng: Number(at.get('lng') ?? 103.86), heading: 60 };
 const yard: Geo = { lat: 35.68, lng: 139.76, heading: 0 };
 const robot = (id: string, frame: string, geo: Geo | null, x: number, y: number): [string, Robot] => [id, {
   id, online: true, receivedAt: performance.now(), lastSeen: Date.now(), rtt: 5, clockOffset: 0, path: [],
@@ -41,13 +42,14 @@ const robot = (id: string, frame: string, geo: Geo | null, x: number, y: number)
 }];
 const snapshot = () => new Map([robot('a1', 'lab', lab, 5, 4), robot('a2', 'lab', null, -8, -6), robot('b1', 'yard', yard, 0, 0), robot('lost', 'shed', null, 1, 1)]);
 const robots = writable<ReadonlyMap<string, Robot>>(snapshot());
+const piloted = writable<ReadonlySet<string>>(new Set());
 setInterval(() => robots.set(snapshot()), 200);
 
 const toasts: string[] = [];
 const active = writable('overview');
 const settings = new Map<string, unknown>();
 const base: Omit<Api, 'map'> = {
-  operator: { id: 'me', name: writable('me') }, link: writable('open' as const), robots, selection: writable<ReadonlySet<string>>(new Set()), piloted: writable<ReadonlySet<string>>(new Set()),
+  operator: { id: 'me', name: writable('me') }, link: writable('open' as const), robots, selection: writable<ReadonlySet<string>>(new Set()), piloted,
   tabs: { active, open: (id) => active.set(id), close: () => {} },
   status: (r) => ({ level: r.state?.estop ? 'estop' : 'idle', text: '' }),
   call: async () => ({ ok: true, error: null, data: null as never }),
@@ -64,4 +66,4 @@ const { api: map, panel } = createMap(base);
 panel.mount(document.getElementById('map')!, { ...base, map });
 const hook = { renders: 0, picks: 0 };
 addGlobeExtension({ layer: { id: 'dev-ext', type: 'custom', render: () => { hook.renders++; } }, pick: () => () => { hook.picks++; } });
-(window as any).dev = { map, settings, toasts, glDraws, hook };
+(window as any).dev = { map, settings, toasts, glDraws, hook, piloted, active };

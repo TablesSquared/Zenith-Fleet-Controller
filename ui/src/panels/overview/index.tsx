@@ -86,7 +86,10 @@ function Table({ app }: { app: App }) {
   if (!view.rows.length) return <p className="muted pad">No robots yet. Start an agent, or run <code>zfleet demo</code>.</p>;
   return (
     <div className="fleet">
-      <Menu className="fleet-menu reveal" label="Columns and sorting" icon="columns" items={menu} />
+      <div className="fleet-head">
+        <span><b>{view.rows.length}</b> robot{view.rows.length === 1 ? '' : 's'}</span>
+        <Menu className="reveal" label="Columns and sorting" icon="columns" items={menu} />
+      </div>
       <table className="robots">
         <thead className={view.on.length ? undefined : 'sr-only'}>
           <tr><th>Robot</th>{view.on.map((c) => <th key={c.id}>{c.title}</th>)}<th><span className="sr-only">Battery</span></th></tr>

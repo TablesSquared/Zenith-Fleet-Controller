@@ -1,7 +1,7 @@
 // [cheesecake] pointer, keyboard and the small HTML controls over the canvas
 import type { MapApi, MapLayer, MapView, Robot } from '../api';
 import { STALE_MS, type Core, type Goal, type Plan } from './core';
-import { MIN_SYMBOL } from './layers';
+import { symbolRadius } from './layers';
 import { spreadGoals } from './spread';
 import { clampScale, MIN_SCALE, niceStep, toScreen, toWorld } from './view';
 
@@ -186,7 +186,7 @@ export function attachControls(core: Core, root: HTMLElement, canvas: HTMLCanvas
       const p = core.pose(r.id, now);
       if (!p) return false;
       const [x, y] = toScreen(core.view, core.size, p.x, p.y);
-      return Math.hypot(x - sx, y - sy) <= Math.max((r.info?.footprint_radius ?? 0.2) * core.view.scale, MIN_SYMBOL) + 4;
+      return Math.hypot(x - sx, y - sy) <= symbolRadius(r.info?.footprint_radius ?? 0.2, core.view.scale, false) + 4;
     });
   };
   const onPreview = (sx: number, sy: number) => {
@@ -195,7 +195,7 @@ export function attachControls(core: Core, root: HTMLElement, canvas: HTMLCanvas
     const radius = robot(plan.robots[0]?.id)?.info?.footprint_radius ?? 0.2;
     const last = plan.points[plan.points.length - 1];
     const [x, y] = toScreen(core.view, core.size, last.x, last.y);
-    return Math.hypot(x - sx, y - sy) <= Math.max(radius * core.view.scale, MIN_SYMBOL) + 4;
+    return Math.hypot(x - sx, y - sy) <= symbolRadius(radius, core.view.scale, false) + 4;
   };
   const world = (sx: number, sy: number): Goal => { const [x, y] = toWorld(core.view, core.size, sx, sy); return { x, y, yaw: null }; };
 

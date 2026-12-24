@@ -17,6 +17,7 @@ export class Grid {
   readonly total: number;
   readonly revs = new Map<number, number>();
   readonly dirty = new Set<number>(); // [cheesecake] tiles waiting to be painted
+  known: [number, number, number, number] | null = null; // [cheesecake] cell box of everything seen; shortcut: only grows
   constructor(readonly meta: Meta) {
     this.cells = new Uint8Array(meta.width * meta.height).fill(255);
     this.columns = Math.ceil(meta.width / meta.tile);
@@ -37,6 +38,13 @@ export class Grid {
     const key = tx + ty * this.columns;
     this.revs.set(key, rev);
     this.dirty.add(key);
+    // [cheesecake] neighbours repaint: their fringe depends on this tile
+    for (const k of [tx > 0 ? key - 1 : -1, tx < this.columns - 1 ? key + 1 : -1, key - this.columns, key + this.columns]) if (this.revs.has(k)) this.dirty.add(k);
+    for (let i = 0; i < data.length; i++) {
+      if (data[i] === 255) continue;
+      const x = tx * tile + (i % w), y = ty * tile + Math.floor(i / w), b = (this.known ??= [x, y, x + 1, y + 1]);
+      b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x + 1); b[3] = Math.max(b[3], y + 1);
+    }
     return true;
   }
   // [cheesecake] what a disk of radius r covers; outside the map counts as unknown

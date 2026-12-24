@@ -6,12 +6,29 @@ import { levelFor, Raster, type Palette } from './paint';
 import type { Grid } from './store';
 import { cellToWorld, niceStep, toWorld, worldToCell } from './view';
 
-export const MIN_SYMBOL = 9; // [cheesecake] px radius
-const IMAGE_MIN = 14; // [cheesecake] px radius below which a picture is unreadable, so a disc
+const MIN_SYMBOL = 20, FAR_SYMBOL = 9, FAR_SCALE = 10; // [cheesecake] px radius; zoomed out below FAR_SCALE px/m a small disc
+const IMAGE_MIN = 18; // [cheesecake] px radius below which a picture is unreadable, so a disc
 const GRID_MIN = 8; // [cheesecake] px/m, the grid is hidden further out
 const SELECTED = 1.3;
 const EDGE_MIN = 4; // [cheesecake] css px per cell; closer in, walls are dark with a light edge
-export const symbolRadius = (radius: number, scale: number, selected: boolean) => Math.max(radius * scale, MIN_SYMBOL) * (selected ? SELECTED : 1);
+export const symbolRadius = (radius: number, scale: number, selected: boolean) => Math.max(radius * scale, scale < FAR_SCALE ? FAR_SYMBOL : MIN_SYMBOL) * (selected ? SELECTED : 1);
+
+interface Disc { id: string; x: number; y: number; r: number }
+// [cheesecake] most important first: under its robot, else above it, else no label
+export function placeLabels<T extends Disc & { w: number; rank: number }>(labels: T[], discs: Disc[]): (T & { at: number })[] {
+  const boxes: [number, number, number, number][] = [], out: (T & { at: number })[] = [];
+  for (const l of [...labels].sort((a, b) => b.rank - a.rank)) {
+    for (const at of [l.y + l.r + 16, l.y - l.r - 8]) {
+      const box: [number, number, number, number] = [l.x - l.w / 2, at - 10, l.x + l.w / 2, at + 3];
+      if (boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+      if (discs.some((c) => c.id !== l.id && Math.hypot(c.x - Math.max(box[0], Math.min(c.x, box[2])), c.y - Math.max(box[1], Math.min(c.y, box[3]))) < c.r)) continue;
+      boxes.push(box);
+      out.push({ ...l, at });
+      break;
+    }
+  }
+  return out;
+}
 
 export function builtinLayers(core: Core): MapLayer[] {
   let rasters = new WeakMap<Grid, Raster>();
@@ -28,7 +45,7 @@ export function builtinLayers(core: Core): MapLayer[] {
   const raster = (grid: Grid) => {
     if (paletteFor !== core.colors) {
       paletteFor = core.colors;
-      palette = [rgba(core.colors['map-unknown']), rgba(core.colors['map-free']), rgba(core.colors['map-wall'], core.colors['map-free'], 0.6)]; // [cheesecake] one light tone when far out
+      palette = [rgba(core.colors['map-unknown']), rgba(core.colors['map-free'], core.colors['map-unknown'], 0.5), rgba(core.colors['map-free']), rgba(core.colors['map-wall'], core.colors['map-free'], 0.6)]; // [cheesecake] one light tone when far out
       const [r, g, b] = rgba(core.colors['map-wall'], core.colors['map-free'], 0.07);
       dark = `rgb(${r},${g},${b})`;
       rasters = new WeakMap();
@@ -124,14 +141,15 @@ export function builtinLayers(core: Core): MapLayer[] {
 
   const scan = (d: MapDraw) => {
     d.ctx.fillStyle = core.colors.muted;
+    const sel = core.api.selection.get();
     for (const r of core.robotsInFrame()) {
       const s = core.scans.get(r.id);
-      if (!s) continue;
-      d.ctx.globalAlpha = alpha(r, d.now) * (d.now - s.at > STALE_MS ? 0.3 : 0.8);
+      if (!s || !(sel.has(r.id) || mine(r))) continue;
+      d.ctx.globalAlpha = alpha(r, d.now) * (d.now - s.at > STALE_MS ? 0.15 : 0.45);
       d.ctx.beginPath();
       for (let i = 0; i < s.points.length; i += 2) {
         const [x, y] = d.toScreen(s.points[i], s.points[i + 1]);
-        if (x >= 0 && y >= 0 && x <= d.width && y <= d.height) d.ctx.rect(x - 1, y - 1, 2, 2);
+        if (x >= 0 && y >= 0 && x <= d.width && y <= d.height) d.ctx.rect(x - 0.6, y - 0.6, 1.2, 1.2);
       }
       d.ctx.fill();
     }
@@ -180,18 +198,23 @@ export function builtinLayers(core: Core): MapLayer[] {
   };
 
   // [cheesecake] true footprint scale, nose up in the file = robot +x
-  const picture = (d: MapDraw, p: Pose, img: ImageBitmap, radius: number, offline: boolean, big: boolean) => {
+  const picture = (d: MapDraw, p: Pose, img: OffscreenCanvas, radius: number, offline: boolean, big: boolean) => {
     const [x, y] = d.toScreen(p.x, p.y), size = symbolRadius(radius, d.view.scale, big), k = (2 * size) / Math.max(img.width, img.height);
+    d.ctx.fillStyle = core.colors.raised; // [cheesecake] lifts thin line art off the floor
+    d.ctx.beginPath(); d.ctx.arc(x, y, size, 0, 7); d.ctx.fill();
     d.ctx.save();
     d.ctx.translate(x, y);
     d.ctx.rotate(Math.PI / 2 - p.yaw);
     if (offline) d.ctx.filter = 'grayscale(1)';
     d.ctx.imageSmoothingEnabled = true;
+    d.ctx.imageSmoothingQuality = 'high';
     d.ctx.drawImage(img, (-img.width * k) / 2, (-img.height * k) / 2, img.width * k, img.height * k);
     d.ctx.restore();
     d.ctx.strokeStyle = core.colors.muted; // [cheesecake] keeps a grey picture findable
     d.ctx.lineWidth = 1;
     d.ctx.beginPath(); d.ctx.arc(x, y, size, 0, 7); d.ctx.stroke();
+    const real = radius * d.view.scale;
+    if (size > real + 1) { d.ctx.beginPath(); d.ctx.arc(x, y, Math.max(real, 0.5), 0, 7); d.ctx.stroke(); }
     return [x, y, size] as const;
   };
 
@@ -200,20 +223,28 @@ export function builtinLayers(core: Core): MapLayer[] {
     d.ctx.font = '11px system-ui, sans-serif';
     d.ctx.textAlign = 'center';
     const sel = core.api.selection.get();
+    const labels: (Disc & { w: number; rank: number; text: string; alpha: number; bright: boolean })[] = [], discs: Disc[] = [];
     for (const r of core.robotsInFrame()) {
       const p = core.pose(r.id, d.now);
       if (!p) continue;
       more = !!core.tracks.get(r.id)?.moving(d.now) || more;
       d.ctx.globalAlpha = alpha(r, d.now);
-      const radius = r.info?.footprint_radius ?? 0.2, img = radius * d.view.scale >= IMAGE_MIN ? image(r) : null;
-      const big = sel.has(r.id);
+      const radius = r.info?.footprint_radius ?? 0.2, big = sel.has(r.id);
+      const across = symbolRadius(radius, d.view.scale, big), img = across >= IMAGE_MIN ? image(r, 2 * across * dpr()) : null;
       const [x, y, size] = img ? picture(d, p, img, radius, !r.online, big) : body(d, p, radius, core.colors.text, core.colors.bg, big);
       const bad = r.state?.estop ? core.colors.danger : r.state?.stop_reason ? core.colors.warn : null;
       if (bad) { d.ctx.strokeStyle = bad; d.ctx.lineWidth = 2; d.ctx.beginPath(); d.ctx.arc(x, y, size + 2, 0, 7); d.ctx.stroke(); }
-      d.ctx.fillStyle = sel.has(r.id) || mine(r) ? core.colors.text : core.colors.muted;
+      discs.push({ id: r.id, x, y, r: size });
       const age = d.now - r.receivedAt;
       const note = !r.online ? ' · offline' : age > STALE_MS ? ` · ${Math.round(age / 1000)} s old` : '';
-      d.ctx.fillText((r.info?.name ?? r.id) + note, x, y + size + 16);
+      if (r.id === core.unlabelled) continue;
+      const text = (r.info?.name ?? r.id) + note;
+      labels.push({ id: r.id, x, y, r: size, w: d.ctx.measureText(text).width, text, rank: mine(r) ? 3 : sel.has(r.id) ? 2 : bad || note ? 1 : 0, alpha: alpha(r, d.now), bright: sel.has(r.id) || mine(r) });
+    }
+    for (const l of placeLabels(labels, discs)) {
+      d.ctx.globalAlpha = l.alpha;
+      d.ctx.fillStyle = l.bright ? core.colors.text : core.colors.muted;
+      d.ctx.fillText(l.text, l.x, l.at);
     }
     return more;
   };
@@ -271,8 +302,9 @@ export function builtinLayers(core: Core): MapLayer[] {
     .map(([id, draw], i) => ({ id, order: (i + 1) * 10, draw }));
 }
 
-// [cheesecake] map corners in world metres, for fit
+// [cheesecake] corners of the known cells in world metres, for fit
 export function gridCorners(g: Grid): [number, number][] {
-  const { width, height } = g.meta;
-  return [[0, 0], [width, 0], [0, height], [width, height]].map(([x, y]) => cellToWorld(g.meta, x, y));
+  if (!g.known) return [];
+  const [x0, y0, x1, y1] = g.known;
+  return [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => cellToWorld(g.meta, x, y));
 }

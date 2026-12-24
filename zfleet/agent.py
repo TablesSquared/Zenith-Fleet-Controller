@@ -417,7 +417,8 @@ class Agent:
 
     def info(self):
         video = self.cfg.get("video", {})
-        streams = next((p.streams for p in self.parts if hasattr(p, "streams")), {})
+        video_module = REGISTRY["module"].get("video")
+        streams = next((p.streams for p in self.parts if type(p) is video_module), {})
         cameras = []
         for camera in (video.get("cameras", []) if video.get("enabled") else []):
             stream = streams.get(str(camera.get("id") or "camera"))
@@ -573,14 +574,14 @@ class Agent:
         self._control.start()
 
     # [cheesecake] ---- lifecycle ----
-    def _connect(self):
+    def _zenoh_config(self):
         import zenoh
         config = zenoh.Config()
         config.insert_json5("connect/endpoints", json.dumps(self.cfg["connect"]))
         config.insert_json5("mode", '"client"')
         for key, value in self.cfg.get("zenoh", {}).items():
             config.insert_json5(key, json.dumps(value))
-        return zenoh.open(config)
+        return config
 
     def start(self):
         try:
@@ -600,12 +601,14 @@ class Agent:
             raise
 
     def run(self):
+        import zenoh
         session, warned = None, False
         while session is None:
             if self.stop_event.is_set():
                 return 0
+            config = self._zenoh_config()  # [cheesecake] a bad zenoh: key fails here, not as "no router"
             try:
-                session = self._connect()
+                session = zenoh.open(config)
             except Exception as exc:
                 if not warned:
                     self.log.warning("waiting for the router: %s", exc)
@@ -664,7 +667,8 @@ class Agent:
                     self._step()
                     self._quit.set()
                     thread.join(1.0)
-                if not thread or thread.is_alive():  # [cheesecake] never started, or stuck
+                # [cheesecake] never started, stuck, or failed with nobody left to retry
+                if not thread or thread.is_alive() or "halt" in self._retry or "cancel" in self._retry:
                     self._bounded(self.driver.halt, 1.0, self.log)
                     self._bounded(self.driver.cancel, 1.0, self.log)
             if self._control and self._control is not threading.current_thread():

@@ -7,6 +7,7 @@ robot:
   kind: robomaster-ep
   footprint_radius: 0.20          # [cheesecake] UNVERIFIED, measure
   geo: null                       # [cheesecake] null or {lat, lng, heading} of the map origin and +x bearing
+  image: robomaster
 
 connect: ["tcp/192.168.1.10:7447"]  # [cheesecake] your control PC
 

@@ -17,7 +17,7 @@ export default (api) => {
 
 | Field | Values |
 |---|---|
-| `slot` | `center` (map and video area), `right` (column), `bottom` (strip), `overlay` (over the centre) |
+| `slot` | `center` (map and video, full screen), `right` (floating card: the robot list on `overview` scope, otherwise the Details card), `bottom` (card, bottom right), `overlay` (floats over the map) |
 | `scope` | `overview`, `robot`, `both` |
 | `order` | lower comes first, default 100 |
 | `requires` | features the robot must have: `drive`, `nav`, `slam`, `video` |
@@ -27,7 +27,7 @@ export default (api) => {
 - `api.call(id, rpc, params)` never rejects: check `ok` and `error`.
 - `api.subscribe(suffix, id, fn)` returns an unsubscribe function.
 - Data from the network is untrusted: check its shape, use `textContent`, never `innerHTML`.
-- Also available: `defineMapLayer`, `defineCommand` (Ctrl+K), `defineColumn` (overview table), `defineStatus` (tab indicator, lowest `order` wins).
+- Also available: `defineMapLayer`, `defineCommand` (Ctrl+K), `defineColumn` (overview table), `defineStatus` (tab indicator, lowest `order` wins), `defineAction` (command wheel choice; `icon` is an icon name or SVG path data, `when` returns `true`, `false` to hide, or a reason to show it disabled).
 - A command appears in Controls settings by itself. Its `keys` (`"G"`, `"Ctrl+Shift+G"`, or a `KeyboardEvent.code`) is the default binding.
 - Ids must be unique. A plugin that fails to load shows a toast; a panel that throws in `mount` shows an error in its own box.
 

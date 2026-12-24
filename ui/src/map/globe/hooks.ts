@@ -1,5 +1,22 @@
 // [cheesecake] internal hook for later globe modules; type-only import keeps MapLibre out of the main chunk
-import type { CustomLayerInterface } from 'maplibre-gl';
+import type { CustomLayerInterface, Map as GlMap } from 'maplibre-gl';
+import type { Colors } from '../core';
+
+// [cheesecake] what an optional globe module (ui/src/world) gets; it exports mount(host)
+export interface GlobeModuleHost {
+  map: GlMap;
+  root: HTMLElement;                        // [cheesecake] the globe overlay
+  button: HTMLButtonElement;                // [cheesecake] its toolbar button
+  colors(): Colors;
+  turnOff?: () => Promise<boolean>;         // [cheesecake] only when the station can stop the service
+}
+export interface GlobeModule {
+  toggle(): void;                           // [cheesecake] the toolbar button
+  running(on: boolean): void;               // [cheesecake] false: drop every subscription
+  resume(): void;                           // [cheesecake] the service was turned on again
+  theme(): void;
+  dispose(): void;
+}
 
 export interface GlobePoint { x: number; y: number; lng: number; lat: number }
 export interface GlobeExtension {

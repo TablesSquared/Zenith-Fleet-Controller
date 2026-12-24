@@ -2,9 +2,9 @@
 import type { Grid } from './store';
 
 export const LEVELS = 6;
-export type Palette = [ImageData['data'], ImageData['data'], ImageData['data']]; // [cheesecake] rgba of unknown, free, wall
+export type Palette = ImageData['data'][]; // [cheesecake] rgba of unknown, fringe, free, wall
 
-// [cheesecake] classes: 0 unknown, 1 free, 2 wall; max keeps walls
+// [cheesecake] classes: 0 unknown, 1 fringe (free next to unknown), 2 free, 3 wall; max keeps walls
 export function downsample(cls: Uint8Array, w: number, h: number): [Uint8Array, number, number] {
   const nw = Math.ceil(w / 2), nh = Math.ceil(h / 2), out = new Uint8Array(nw * nh);
   for (let y = 0; y < h; y++) {
@@ -48,7 +48,8 @@ export class Raster {
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const v = grid.cells[(ty * tile + y) * width + tx * tile + x];
-          cls[y * w + x] = v === 255 ? 0 : v >= 50 ? 2 : 1;
+          const gx = tx * tile + x, gy = ty * tile + y;
+          cls[y * w + x] = v === 255 ? 0 : v >= 50 ? 3 : unknownBeside(grid, gx, gy) ? 1 : 2;
         }
       }
       for (let l = 0; l < LEVELS && (tx * tile) % 2 ** l === 0 && (ty * tile) % 2 ** l === 0; l++) {
@@ -73,6 +74,12 @@ export class Raster {
     }
     return p;
   }
+}
+
+// [cheesecake] colour only: the cell stays where it is
+function unknownBeside({ cells, meta: { width, height } }: Grid, x: number, y: number) {
+  const i = y * width + x;
+  return (x > 0 && cells[i - 1] === 255) || (x < width - 1 && cells[i + 1] === 255) || (y > 0 && cells[i - width] === 255) || (y < height - 1 && cells[i + width] === 255);
 }
 
 // [cheesecake] wall runs and the true wall/non-wall cell boundaries, in cell units

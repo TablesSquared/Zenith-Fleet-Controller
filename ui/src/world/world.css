@@ -1,0 +1,35 @@
+/* [cheesecake] graphite cards, colours from the theme only */
+.zworld-panel, .zworld-card { position: absolute; z-index: 4; top: calc(var(--zi-top, 0px) + 46px); max-height: calc(100% - var(--zi-top, 0px) - var(--zi-bottom, 0px) - 90px); overflow: auto; background: color-mix(in srgb, var(--surface) 94%, transparent); border-radius: 12px; padding: 10px; color: var(--text); font-size: 12px; box-sizing: border-box; }
+.zworld-panel { right: calc(var(--zi-right, 0px) + 8px); width: 230px; }
+.zworld-card { left: calc(var(--zi-left, 0px) + 10px); width: 270px; }
+.zworld-panel[hidden], .zworld-card[hidden], .zworld-credit[hidden] { display: none; }
+.zworld-panel input[type='search'] { width: 100%; box-sizing: border-box; background: var(--raised); color: var(--text); border: 0; border-radius: 8px; padding: 5px 8px; font: inherit; }
+.zworld-panel ul { list-style: none; margin: 0; padding: 0; }
+.zmap .zworld-panel li button { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: none; }
+.zmap .zworld-panel li button:hover { background: var(--line); }
+.zworld-panel label { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
+.zworld-panel label span { flex: 1; }
+.zworld-panel small { color: var(--muted); }
+.zworld-panel input[type='checkbox'] { appearance: none; width: 24px; height: 14px; border-radius: 7px; background: var(--raised); position: relative; margin: 0; cursor: pointer; }
+.zworld-panel input[type='checkbox']::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.zworld-panel input[type='checkbox']:checked::after { left: 12px; background: var(--text); }
+.zworld-panel input[type='checkbox']:checked { background: var(--line); }
+.zworld-foot { margin: 6px 0 0; color: var(--muted); }
+.zworld-foot:empty { display: none; }
+.zworld-card h2 { font-size: 14px; font-weight: 500; margin: 0 24px 0 0; overflow-wrap: anywhere; }
+.zworld-kind { color: var(--muted); margin: 2px 0 8px; }
+.zworld-card dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0 0 8px; }
+.zworld-card dt { color: var(--muted); }
+.zworld-card dd { margin: 0; overflow-wrap: anywhere; }
+.zworld-card a { color: var(--muted); margin-left: 8px; }
+.zworld-card img { display: block; width: 100%; margin-top: 8px; border-radius: 8px; color: var(--muted); }
+.zmap .zworld-card .zworld-close { position: absolute; top: 6px; right: 6px; background: none; }
+.zworld-credit { position: absolute; z-index: 3; right: calc(var(--zi-right, 0px) + 8px); bottom: calc(var(--zi-bottom, 0px) + 24px); max-width: min(360px, 60%); color: var(--muted); font-size: 10px; text-align: right; }
+.zworld-credit summary { list-style: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.zworld-credit[open] div { background: var(--surface); border-radius: 8px; padding: 6px 8px; overflow-wrap: anywhere; }
+.zworld-all { display: block; margin-top: 6px; font-size: 10px; overflow-wrap: anywhere; }
+.zworld-all[hidden], .zworld-off[hidden] { display: none; }
+.zmap .zworld-off { display: block; margin-top: 6px; padding: 2px 0; background: none; color: var(--muted); font-size: 11px; }
+.zworld-card summary { color: var(--muted); cursor: pointer; margin-bottom: 4px; }
+.zworld-labels { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.zworld-labels span { position: absolute; left: 0; top: 0; white-space: nowrap; color: var(--text); font-size: 11px; text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg); }

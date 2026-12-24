@@ -39,11 +39,11 @@ function Strip({ app }: { app: App }) {
 
   useEffect(() => {
     let last = app.strip.get();
-    const offPoke = app.strip.subscribe((n) => {
-      if (n === last) return;
-      last = n;
+    const offPoke = app.strip.subscribe((poke) => {
+      if (poke === last) return;
+      last = poke;
       open(ALERT_MS);
-      requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('[role=tab][tabindex="0"]')?.focus());
+      if (poke.focus) requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('[role=tab][tabindex="0"]')?.focus());
     });
     return () => { offPoke(); clearTimeout(timer.current); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -54,7 +54,8 @@ function Strip({ app }: { app: App }) {
     <div className={`strip${visible ? ' open' : ''}`} ref={root}
       onPointerEnter={(e) => { if (e.pointerType !== 'mouse') return; hold.current.hover = true; open(0); }}
       onPointerLeave={(e) => { if (e.pointerType !== 'mouse') return; hold.current.hover = false; open(LEAVE_MS); }}
-      onFocus={() => { hold.current.focus = true; open(0); }}
+      onFocus={(e) => { if (!e.target.matches(':focus-visible')) return; hold.current.focus = true; open(0); }}
+      onKeyDown={(e) => { if (e.key === 'Escape') { (document.activeElement as HTMLElement).blur(); hold.current = { hover: false, focus: false }; setShown(false); } }}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) { hold.current.focus = false; open(LEAVE_MS); } }}>
       <button className="marks" aria-label={`Show robot tabs${stripKey ? ` (${stripKey})` : ''}. ${robots.map((r) => `${r.name} ${r.text}`).join(', ')}`}
         aria-expanded={visible} tabIndex={visible ? -1 : 0} onClick={() => open(ALERT_MS)}>

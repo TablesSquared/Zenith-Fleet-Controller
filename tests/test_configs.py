@@ -8,7 +8,9 @@ from zfleet.drivers import ros2
 
 wizard.load_parts()
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
-NAMES = ["template", "tita", "slam-biped", "microduck"]
+NAMES = ["template", "tita", "slam-biped", "microduck", "robomaster-ep", "raspberry-pi"]
+IMAGES = {"template": "generic", "tita": "tita", "slam-biped": "biped", "microduck": "microduck",
+          "robomaster-ep": "robomaster", "raspberry-pi": "basic"}
 
 
 def load(name, *sets):
@@ -43,3 +45,14 @@ def test_robot_specifics(monkeypatch):
     assert ros2.node_names(duck["driver"], duck["robot"]["id"])[0] == "/duck2"
     assert duck["slam"]["map_frame"] == "lab"
     assert duck["limits"] == {"vx": 0.15, "vy": 0.10, "wz": 0.8}
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_check_finds_nothing_but_missing_ros_and_the_image_exists(name, capsys):
+    cfg = load(name)
+    assert cfg["robot"]["image"] == IMAGES[name]
+    for top in (False, True):
+        assert config.image_data(cfg["robot"]["image"], top)[3] is None
+    wizard.check(CONFIGS / f"{name}.yaml", [], offline=True)
+    problems = [line for line in capsys.readouterr().out.splitlines() if line.startswith("problem:")]
+    assert [p for p in problems if "rclpy" not in p] == []

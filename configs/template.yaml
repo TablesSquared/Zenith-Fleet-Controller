@@ -8,6 +8,8 @@ robot:
   color: null                     # [cheesecake] CSS colour or null for automatic
   footprint_radius: 0.20          # [cheesecake] metres
   geo: null                       # [cheesecake] null or {lat, lng, heading} of the map origin and +x bearing
+  image: generic                  # [cheesecake] side view: built-in name or a PNG, WebP, JPEG or SVG file, max 512 KB
+  image_top: null                 # [cheesecake] seen from above, nose up; null = same built-in name, or a plain disc
 
 connect: ["tcp/127.0.0.1:7447"]   # [cheesecake] Zenoh router on the control PC
 

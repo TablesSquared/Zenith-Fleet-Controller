@@ -11,7 +11,7 @@ dependencies = ["eclipse-zenoh>=1.10,<1.11", "pyyaml>=6", "numpy>=1.23"]
 
 [project.optional-dependencies]
 video = ["opencv-python-headless", "av"]
-dev = ["pytest"]
+dev = ["pytest", "pip", "setuptools>=68"]
 
 [project.scripts]
 zfleet = "zfleet.cli:main"
@@ -24,3 +24,5 @@ zfleet = ["images/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# [cheesecake] two halves, each under a minute: -m "not slow" and -m slow
+markers = ["slow: real routers, processes or package builds"]

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { scanPoints, tileCells, tileHeader } from './decode';
 import { PoseTrack } from './interp';
 import { downsample, levelFor, wallOutline } from './paint';
+import { gridCorners, placeLabels } from './layers';
 import { spreadGoals } from './spread';
 import { Grid, SWAP_MS, TileStore, validMeta, type Meta } from './store';
 import { cellToWorld, fitBounds, niceStep, toScreen, toWorld, worldToCell, zoomAt } from './view';
@@ -132,4 +133,17 @@ it('outlines walls on the true cell boundaries, across tile edges', () => {
   g.cells.set([100, 100, 100], 4); // [cheesecake] row 1, x 0..2
   expect(wallOutline(g, 0, 0, 2, 3)).toEqual({ rects: [[0, 1, 2, 1]], edges: [[0, 1, 2, 1], [0, 2, 2, 2], [0, 1, 0, 2]] });
   expect(wallOutline(g, 2, 0, 2, 3).edges).toEqual([[2, 1, 3, 1], [2, 2, 3, 2], [3, 1, 3, 2]]);
+});
+
+it('keeps the more important of two overlapping names', () => {
+  const at = (id: string, x: number, rank: number) => ({ id, x, y: 100, r: 20, w: 60, rank });
+  const out = placeLabels([at('a', 100, 0), at('b', 110, 2)], []);
+  expect(out.map((l) => [l.id, l.at])).toEqual([['b', 136], ['a', 72]]);
+});
+
+it('fits the known cells, not the whole grid', () => {
+  const g = new Grid({ frame: 'm', resolution: 1, width: 8, height: 8, origin: { x: 0, y: 0, yaw: 0 }, tile: 4, epoch: 1 });
+  expect(gridCorners(g)).toEqual([]);
+  g.put(1, 1, 1, 4, 4, new Uint8Array(16).fill(255).fill(0, 5, 7));
+  expect(gridCorners(g)).toEqual([[5, 5], [7, 5], [5, 6], [7, 6]]);
 });
