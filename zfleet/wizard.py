@@ -131,7 +131,7 @@ def _block(comment, data):
 def render(cfg):
     notes = {
         "robot": "identity; geo is null or {lat, lng, heading} of the map origin",
-        "connect": "Zenoh router on the control PC", "limits": "m/s, m/s, rad/s; all above 0",
+        "connect": "Zenoh router on the control PC", "limits": "m/s, m/s, rad/s; 0 disables an axis",
         "safety": "enforced on the robot", "driver": "topics and actions; null disables a part",
         "nav": "goals and routes", "slam": "map and scan; same map_frame = shared map",
         "video": "camera streaming",

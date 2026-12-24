@@ -176,4 +176,4 @@ container.
 3. Edit `set_motors`. Keep `(0, 0)` meaning stop.
 4. Copy `configs/raspberry-pi.yaml` and set `driver.type: my_robot`.
 
-`zfleet new -- --driver basic` writes a config for this driver (or run `zfleet new` and answer `basic`).
+`zfleet new --driver basic` writes a config for this driver (or run `zfleet new` and answer `basic`).

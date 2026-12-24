@@ -1,6 +1,8 @@
-# User guide
+# User guide: using the interface
 
-1. [Install and try the demo](#install-and-try-the-demo)
+Not installed yet? See [Installation](INSTALL.md). To make a robot's config, see the [wizard](WIZARD.md).
+
+1. [Open it](#open-it)
 2. [The screen](#the-screen)
 3. [Pick a robot and choose what to do](#pick-a-robot-and-choose-what-to-do)
 4. [Drive](#drive)
@@ -8,19 +10,16 @@
 6. [Stop](#stop)
 7. [Change the controls](#change-the-controls)
 8. [Globe and World layers](#globe-and-world-layers)
-9. [Before you drive a real robot](#before-you-drive-a-real-robot)
-10. [Connect a real robot](#connect-a-real-robot)
-11. [Password mode](#password-mode)
-12. [Troubleshooting](#troubleshooting)
+9. [Problems](#problems)
 
-## Install and try the demo
+## Open it
 
-Follow the quick start in the [README](../README.md), then run `zfleet demo` from the repository folder. It
-starts the station and three simulated robots, and opens `http://127.0.0.1:8080` in the browser. Nothing in the
-demo is reachable from the network. Press Ctrl+C in the terminal to end it.
+`zfleet station` opens the interface in your browser and waits for robots. To practise with three simulated robots
+instead, use `zfleet demo`. Closed the tab? The address is printed in the terminal. Ctrl+C there ends the program.
 
-Use a current version of Chrome or Edge. Demo 3 has no map position on purpose, so you can see how a robot
-without SLAM looks. The moving colour bars are the demo's test camera.
+Use a current version of Chrome or Edge. In the demo, Demo 3 has no map position on purpose, and the moving colour
+bars are its test camera. Before you drive a real robot, do the
+[first test](INSTALL.md#5-first-test-on-a-real-robot).
 
 ## The screen
 
@@ -170,95 +169,12 @@ earthquakes, rain radar, fires, launches and ships. Switch on the ones you want,
   checked (2026-12-24). The plate-reader source is often busy and may fail to load.
 - Fires need a free NASA key: set `FIRMS_MAP_KEY` before you start the station.
 
-## Before you drive a real robot
-
-None of the robot configs has been run on its robot yet. Values marked `UNVERIFIED` in a config are taken from
-documentation or are guesses.
-
-1. Lift the wheels or legs off the ground.
-2. Keep `limits` low.
-3. Check forward, turn and strafe directions.
-4. Press STOP ALL while moving. It must stop at once.
-5. Disconnect the network while moving. It must stop.
-6. Only then put it on the floor, with a physical stop in reach.
-
-## Connect a real robot
-
-**On the control PC**, run `zfleet station`. Robots connect to TCP port 7447, so allow that in the firewall when
-asked. Find the PC's address with `ipconfig` (Windows) or `ip addr` (Linux).
-
-**On the robot**, install Python 3.9 or newer and this repository, then `pip install -e ".[video]"`. The robot
-needs neither `zfleet setup` nor the interface. Put the control PC's address in the config:
-
-```yaml
-connect: ["tcp/192.168.1.10:7447"]
-```
-
-Then check and start it from the repository folder:
-
-```
-zfleet check configs/tita.yaml
-zfleet agent configs/tita.yaml
-```
-
-The robot appears in the station by itself.
-
-| Robot | Config | Notes |
-|---|---|---|
-| TITA | `tita.yaml` | Driving and video, no SLAM. Build and source `tita_locomotion_interfaces`, set `TITA_NS`, pick USE-SDK on the remote. Do not run the vendor `sdk_launch.py` at the same time |
-| SLAM biped | `slam-biped.yaml` | Driving, map and goals. Start its base driver, slam_toolbox and Nav2 first |
-| Microduck | `microduck.yaml` | Everything. Start the duck's ROS nodes in its own namespace, `/duck1`. For the next: `--set robot.id=duck2` |
-| RoboMaster EP | `robomaster-ep.yaml` | Driving and video, runs on a PC. **It may keep rolling if the link drops.** See [Adding a robot](ADDING_A_ROBOT.md#dji-robomaster-ep) |
-| Raspberry Pi | `raspberry-pi.yaml` | Two motors and a camera, no ROS. See [the Pi guide](RASPBERRY_PI.md) |
-
-### Make your own config
-
-`zfleet new` asks a few questions and writes the file. On a ROS 2 robot, `zfleet new --discover` also proposes
-topics from what is running. For a robot with only SLAM, only a webcam, or both:
-
-```
-zfleet new --id bot1 --mode slam   --router 192.168.1.10
-zfleet new --id cam1 --mode webcam --router 192.168.1.10
-zfleet new --id bot2 --mode both   --router 192.168.1.10 --camera webcam:0
-```
-
-The driver is ROS 2 unless you add `--driver basic` (motors on a Raspberry Pi or Arduino) or `--driver sim`.
-
-[`configs/template.yaml`](../configs/template.yaml) explains every setting. `robot.image` sets the picture: a
-built-in name, or your own PNG, WebP, JPEG or SVG file up to 512 KB. `robot.image_top` is the view from above on
-the map.
-
-## Password mode
-
-Without a password, anyone on the same network can drive your robots. On a shared network use:
-
-```
-zfleet station --secure
-```
-
-The station creates a password in `.zfleet/credentials` in your user folder, in the form `zfleet:password`. On
-each robot, set the environment variable `ZFLEET_PASSWORD` to the part after the colon and add this to its config:
-
-```yaml
-zenoh:
-  transport/auth/usrpwd: {user: zfleet, password: "${ZFLEET_PASSWORD}"}
-```
-
-The choice is remembered; `--no-secure` turns it off. The password decides who may connect, but the traffic is not
-encrypted. Do not commit the password.
-
-## Troubleshooting
+## Problems
 
 | Problem | Try |
 |---|---|
-| Windows asks to let `zenohd` use the network | Expected the first time you run `zfleet station`, because robots connect to it. Allow it for the network type you use. Windows remembers it per program file, so it asks again only if `zenohd.exe` moves or your network type is not allowed yet. `zfleet demo` stays on this PC and should not ask |
-| Page is empty, no robots | Is the agent running? Is `connect` the control PC's address? Is port 7447 allowed in its firewall? |
-| `the router at ... refuses this robot` | Wrong or missing `ZFLEET_PASSWORD` |
-| Robot listed but not on the map | It sends no position. Check SLAM is running and `driver.pose` in its config |
+| No robots | Is the agent running on the robot? See [installation problems](INSTALL.md#9-problems) |
+| Robot listed but not on the map | It sends no position. Check that SLAM is running, and `driver.pose` in its config |
 | Map or video missing | Run `zfleet check <config>` on the robot; it tests topics and cameras |
-| `OpenCV missing: demo runs without video` | `pip install -e ".[video]"` |
 | Robot will not move | Is it e-stopped? Is somebody else driving it? Is that axis limit 0? |
-| Port already in use | Another station is running, or choose others with `--tcp-port`, `--ws-port` and `--http-port` |
-| No World button | Build `world/`, or use `zenith-full`. If you used `--no-world` before, start once with `--world` |
-
-The router's log is `.zfleet/router.log` in your user folder.
+| Lost on the map | Press `0`, or **Back to robots** on the globe |

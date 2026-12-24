@@ -14,7 +14,7 @@ Control one robot or a whole fleet from one PC, over [Zenoh](https://zenoh.io) o
 - Optional **World layers**: public aircraft, satellites, traffic cameras, earthquakes and more on the globe.
 
 > **Status:** tested with simulated robots on Windows, and the agent also on Linux. **Not yet run on a real
-> robot.** Read [Before you drive a real robot](docs/USER_GUIDE.md#before-you-drive-a-real-robot) first.
+> robot.** Read the [first test](docs/INSTALL.md#5-first-test-on-a-real-robot) before you drive one.
 
 ## Quick start
 
@@ -36,7 +36,9 @@ The command line tool is called `zfleet`.
 
 | Document | For |
 |---|---|
-| [User guide](docs/USER_GUIDE.md) | Every screen, driving, goals, real robots, passwords, troubleshooting |
+| [Installation](docs/INSTALL.md) | Control PC, robots, start at boot, passwords, problems |
+| [Config wizard](docs/WIZARD.md) | Make a config for your robot |
+| [User guide](docs/USER_GUIDE.md) | Every screen, driving, goals, controls |
 | [Adding a robot](docs/ADDING_A_ROBOT.md) | Config files, drivers, RoboMaster EP |
 | [Raspberry Pi starter](docs/RASPBERRY_PI.md) | Build a basic robot from scratch |
 | [Adding a panel](docs/ADDING_A_PANEL.md) | Extend the interface |
